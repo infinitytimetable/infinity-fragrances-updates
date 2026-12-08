@@ -172,6 +172,8 @@ form legend{font-size:12.5px;font-weight:700;color:var(--muted);padding:0 4px}
 .kv dd{margin:0}
 .thumb{width:44px;height:58px;border:1px dashed var(--line);border-radius:6px;background:#fff;padding:0;cursor:pointer;flex:none;display:grid;place-items:center;font-size:10px;color:#8a8170;overflow:hidden}
 .thumb img{width:100%;height:100%;object-fit:contain}
+.pf-photo{display:flex;gap:14px;align-items:center;margin:0 0 14px}.pf-ph{width:92px;height:120px;border:1px dashed var(--line);border-radius:10px;background:#fff;display:grid;place-items:center;overflow:hidden;font-size:11px;color:#8a8170;text-align:center;flex:none;padding:4px}.pf-ph img{width:100%;height:100%;object-fit:contain}.pf-pb{flex:1;min-width:0}.pf-pb .small{margin-top:8px}.pf-pb .small.bad{color:#b42318}
+.pf-file{position:absolute;width:1px;height:1px;opacity:0;overflow:hidden;pointer-events:none}.pf-pick{display:inline-flex;cursor:pointer}
 .tool{display:grid;grid-template-columns:330px minmax(0,1fr);gap:18px;align-items:start}
 @media (max-width:980px){.tool{grid-template-columns:1fr}}
 .panel{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:16px}
@@ -2264,7 +2266,12 @@ function waLink(phone, text){
 
 /* Product */
 function prodForm(p = {}){
+  let photo = null;   // a new photo chosen in this form, already shrunk; saved with the product
+  const cur = p.id ? imgOf(p.id) : '';
   modal(p.id ? 'Edit product' : 'Add a product', `
+    <div class="pf-photo"><div class="pf-ph" id="pf-prev">${cur ? `<img src="${cur}" alt="">` : '<span>No photo yet</span>'}</div>
+      <div class="pf-pb"><label class="btn sm pri pf-pick" for="f-pphoto">${cur ? 'Change photo' : 'Add photo'}</label><input id="f-pphoto" class="pf-file" name="photo" type="file" accept="image/*" aria-label="Perfume photo">
+        <div class="small mut" id="pf-note">Take a photo or choose one from your phone. You can tidy the background later in the Photo studio.</div></div></div>
     <div class="grid2">
       <label for="f-pname">Perfume name<input id="f-pname" name="name" value="${esc(p.name)}" required></label>
       <label for="f-pcode">Catalogue code<input id="f-pcode" name="code" value="${esc(p.code)}" placeholder="optional"></label>
@@ -2284,9 +2291,22 @@ function prodForm(p = {}){
     if (!d.name.trim()) throw Error('Enter the perfume name.');
     const bc = (d.barcode || '').trim(), dup = bc && Object.values(S.products).find(x => x.id !== p.id && String(x.barcode || '').trim() === bc);
     if (dup) throw Error(`Barcode ${bc} already belongs to ${pName(dup.id)}.`);
-    await put('products', {...p, barcode:bc, name:d.name.trim(), code:d.code.trim(), size:d.size, category:d.category, costPrice:num(d.costPrice), sellPrice:num(d.sellPrice), openingStock:Math.round(num(d.openingStock)), reorderLevel:Math.round(num(d.reorderLevel)), ws1:String(d.ws1 || '').trim() === '' ? '' : num(d.ws1), ws2:String(d.ws2 || '').trim() === '' ? '' : num(d.ws2), notes:d.notes.trim()});
-    toast(p.id ? 'Product updated' : 'Product added');
-  }, {label: p.id ? 'Save changes' : 'Add product'});
+    const sv = await put('products', {...p, barcode:bc, name:d.name.trim(), code:d.code.trim(), size:d.size, category:d.category, costPrice:num(d.costPrice), sellPrice:num(d.sellPrice), openingStock:Math.round(num(d.openingStock)), reorderLevel:Math.round(num(d.reorderLevel)), ws1:String(d.ws1 || '').trim() === '' ? '' : num(d.ws1), ws2:String(d.ws2 || '').trim() === '' ? '' : num(d.ws2), notes:d.notes.trim()});
+    if (photo) {
+      try { await put('images', {id:sv.id, data:photo}); await put('products', {...sv, img:true}); }
+      catch(e) { toast(`${p.id ? 'Product updated' : 'Product added'}, but the photo did not save. Open it again and add the photo.`, true); return; }
+    }
+    toast((p.id ? 'Product updated' : 'Product added') + (photo ? ' with its photo' : ''));
+  }, {label: p.id ? 'Save changes' : 'Add product', nofocus:true});
+  $('#f-pname')?.focus();
+  const inp = $('#f-pphoto'); if (inp) inp.addEventListener('change', async () => {
+    const f = inp.files[0], note = $('#pf-note'); if (!f) return;
+    try {
+      photo = await shrinkImage(f, 640, 190000);
+      $('#pf-prev').innerHTML = `<img src="${photo}" alt="">`; $('.pf-pick').textContent = 'Change photo';
+      note.classList.remove('bad'); note.textContent = 'Photo ready. It is saved when you tap ' + (p.id ? 'Save changes' : 'Add product') + '.';
+    } catch(e) { photo = null; inp.value = ''; note.classList.add('bad'); note.textContent = e.message || 'Could not read that photo. Try another one.'; }
+  });
 }
 
 const catKeep = () => document.querySelectorAll('.cat-in').forEach(x => { const c = UI.catList[+x.dataset.i]; if (c) c.name = x.value; });
@@ -2622,8 +2642,9 @@ function fixNumbers(o){
 }
 
 /* ======================= Version 2.0 ======================= */
-const APP_VERSION = '2.26.2';
+const APP_VERSION = '2.26.3';
 const CHANGELOG = [
+  ['2.26.3', '9 Dec 2026', ['Adding a product now has a photo box: take a photo or choose one while you enter the perfume, and it is saved with the product', 'Editing a product can change its photo too. The Photo studio is still there for a white background']],
   ['2.26.2', '24 Nov 2026', ['Online shop orders: if the total sent from the customer\'s phone is lower than today\'s prices, the order shows "Check price" so you notice before accepting it', 'Receipts made on different devices that share records can no longer get the same number', 'Saving files works for perfume and reseller names with / or other signs that phones and computers do not allow in file names', 'iPhone: the last change is kept even when the app is closed straight after it']],
   ['2.26.1', '24 Nov 2026', ['Fixed: the Point of sale said "Only 0" for bottles you really had. When you keep stock in more than one place, the till only counts the place it sells from, so bottles in another store looked sold out', 'The Point of sale now shows "Selling from" at the top, so you can see and change the place. Perfumes that are somewhere else stay on screen with where they are, e.g. "none here · 3 at Main store", and tapping one offers to sell from there', 'A perfume is no longer added to the sale when there are not enough bottles. The message says how many are where', 'Record a direct sale now has a "Sell from" place too and checks that place, so it cannot take bottles from the wrong store', 'Each sale and receipt now remembers the place it sold from, so shop takings and stock counts agree']],
   ['2.26.0', '24 Nov 2026', ['Shop builder: floor plan. Ready designs for every shop type (3 for a kiosk, small shop and boutique, 2 for a home corner), drawn to scale from the room size. Tap to select, drag to move, turn, copy, rename and resize, with arrows for small steps', 'Send the plan to your materials list and to Storage. You see what will change first, and things you already bought are never touched', 'Shop builder: branding kit. Pick a colour theme and your words once, then get a shop sign at the real size, window sticker, A-frame sign, shelf price tags with your real prices (24 to a page), poster with your perfume photos, shopping bag and staff name badges. Save as picture or PDF, or print', 'Shop builder: plan pack for builders. One PDF with a cover, the floor plan with measurements, what to build and buy, shelves and storage, and colours and signs. Prices, rent and landlord details are left out unless you switch them on']],

@@ -1,22 +1,20 @@
 {
- "version": "2.26.2",
- "date": "2026-11-25",
+ "version": "2.26.3",
+ "date": "2026-12-09",
  "notes": [
-  "Online orders with a total lower than today's prices are marked 'Check price'",
-  "Receipt numbers can no longer repeat across devices that share records",
-  "Saving works for names with / and other signs",
-  "iPhone: the last change is kept when the app is closed straight away"
+  "Adding a product now has a photo box: take a photo or choose one while you enter the perfume, and it is saved with the product",
+  "Editing a product can change its photo too. The Photo studio is still there for a white background"
  ],
  "android": {
-  "file": "android-2.26.2.html",
-  "sig": "yRluxBK7OTTg/MyoO6Pd8B1AfwADRTZfGUEe2wBEQgaXi5OTV/ZAn4B36eWE6lFbr+PxTXaeGiDG889fIGPa7A==",
-  "size": 2770148,
+  "file": "android-2.26.3.html",
+  "sig": "odZzmEjzJmWwEvptA6atGuO7BqMXRi59jnoVkFqO7KTPZ1shXSMVMeVCC4uE3iAGAfe3KCAuoeXhlgRvRf5pIQ==",
+  "size": 2772609,
   "minShell": "2.5.0"
  },
  "desktop": {
-  "file": "desktop-2.26.2.html",
-  "sig": "Mpa0Wk3a8nweBLk15wW+kNVz20GInB7QvFSc1kYPoBBeKZWw+nqXc/T+awmVcf8aQf/CiBtslVM7Nf2WK7PbTQ==",
-  "size": 2765136,
+  "file": "desktop-2.26.3.html",
+  "sig": "Jw/JkUZkT8wVdeA4UyMHD77xtC/uzpJxUvq4am4dRoHlOGeAjM9rXxRcMD386fVqyodCAzulrwKPSmcT4GPrvQ==",
+  "size": 2767597,
   "minShell": "2.5.0"
  },
  "apk": {
