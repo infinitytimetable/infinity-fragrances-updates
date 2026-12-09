@@ -2642,8 +2642,9 @@ function fixNumbers(o){
 }
 
 /* ======================= Version 2.0 ======================= */
-const APP_VERSION = '2.26.4';
+const APP_VERSION = '2.26.5';
 const CHANGELOG = [
+  ['2.26.5', '10 Dec 2026', ['Fixed: in Marketing > Flyers & adverts, ticking or choosing a perfume did nothing to the flyer. An old poster-maker rule was catching the tick before the flyer could change. Every design now updates as soon as you choose the perfumes']],
   ['2.26.4', '10 Dec 2026', ['Flyers & adverts fixed: the Price list no longer cuts off the second column of prices, and long perfume names wrap instead of being clipped', 'The "Earn with Infinity" design no longer pushes the order button and tagline off the page on the Square and Printed flyer sizes', 'The Collection design shows each perfume photo properly on the Square and Printed flyer sizes instead of a thin strip']],
   ['2.26.3', '9 Dec 2026', ['Adding a product now has a photo box: take a photo or choose one while you enter the perfume, and it is saved with the product', 'Editing a product can change its photo too. The Photo studio is still there for a white background']],
   ['2.26.2', '24 Nov 2026', ['Online shop orders: if the total sent from the customer\'s phone is lower than today\'s prices, the order shows "Check price" so you notice before accepting it', 'Receipts made on different devices that share records can no longer get the same number', 'Saving files works for perfume and reseller names with / or other signs that phones and computers do not allow in file names', 'iPhone: the last change is kept even when the app is closed straight after it']],
@@ -6564,7 +6565,7 @@ const adPromo = () => S.promos[UI.ad.promoId];
 PAGES.adverts = () => {
   const a = UI.ad;
   return head('Flyers &amp; adverts', 'Make WhatsApp status posts, Facebook posts and printed flyers from your perfumes. Pick a design, edit the words, then download the image.')
-  + `<div class="tool" data-tool="adverts"><form class="panel" id="ad-form">
+  + `<div class="tool" data-tool="adverts"><form class="panel" id="fl-form">
       <h3>Design</h3><div class="seg" data-seg="tpl">${Object.entries(AD_TPL).map(([k, v]) => `<button type="button" class="${a.tpl === k ? 'on' : ''}" data-v="${k}">${v.label}</button>`).join('')}</div>
       <h3>Size</h3><div class="seg" data-seg="size">${Object.entries(AD_SIZES).map(([k, v]) => `<button type="button" class="${a.size === k ? 'on' : ''}" data-v="${k}">${v[2]}</button>`).join('')}</div>
       <label for="a-promo">Show promotion prices<select id="a-promo" data-k="promoId"><option value="">No, normal prices</option>${Object.values(S.promos).sort((x, y) => y.start.localeCompare(x.start)).map(pr => `<option value="${pr.id}" ${a.promoId === pr.id ? 'selected' : ''}>${esc(pr.name)} (${esc(promoBadge(pr))})</option>`).join('')}</select></label>
@@ -6684,12 +6685,12 @@ TOOLS.adverts = {
       const n = AD_TPL[UI.ad.tpl].n;
       if (n === 1) UI.ad.picks = [t.dataset.pid];
       else { const cur = adProducts().map(p => p.id).filter(id => id !== t.dataset.pid); if (t.checked) cur.push(t.dataset.pid); if (cur.length > n) { cur.shift(); } UI.ad.picks = cur.length ? cur : ['__none']; this.picks(); }
-    } else if (t.dataset.k) { UI.ad[t.dataset.k] = t.value; if (t.dataset.k === 'promoId' && UI.ad.tpl === 'promo') { adDefaults('promo'); UI.ad.picks = []; ['head','sub','offer'].forEach(f => { const el = document.querySelector(`#ad-form [data-k="${f}"]`); if (el) el.value = UI.ad[f]; }); this.picks(); } }
+    } else if (t.dataset.k) { UI.ad[t.dataset.k] = t.value; if (t.dataset.k === 'promoId' && UI.ad.tpl === 'promo') { adDefaults('promo'); UI.ad.picks = []; ['head','sub','offer'].forEach(f => { const el = document.querySelector(`#fl-form [data-k="${f}"]`); if (el) el.value = UI.ad[f]; }); this.picks(); } }
     this.draw();
   },
   seg(k, v){
     UI.ad[k] = v;
-    if (k === 'tpl') { adDefaults(v); UI.ad.picks = []; ['head','sub','offer'].forEach(f => { const el = document.querySelector(`#ad-form [data-k="${f}"]`); if (el) el.value = UI.ad[f]; }); this.picks(); }
+    if (k === 'tpl') { adDefaults(v); UI.ad.picks = []; ['head','sub','offer'].forEach(f => { const el = document.querySelector(`#fl-form [data-k="${f}"]`); if (el) el.value = UI.ad[f]; }); this.picks(); }
     this.draw();
   }
 };

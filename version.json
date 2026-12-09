@@ -1,19 +1,19 @@
 {
- "version": "2.26.4",
+ "version": "2.26.5",
  "date": "2026-12-10",
  "notes": [
-  "Flyers & adverts: price list, recruit and collection designs fixed"
+  "Flyers & adverts: choosing a perfume now changes the flyer"
  ],
  "android": {
-  "file": "android-2.26.4.html",
-  "sig": "37+0CQgIMLes8JYiN6z883/ckZz4TDN3XkUJPwB3v8/nd4rBqVppqnOx4hCfLnc48rk331OSeApLSTIfF+tYcg==",
-  "size": 2773992,
+  "file": "android-2.26.5.html",
+  "sig": "eHJJ4BjoDwfDEmugcL1p1Hipjc38PIKFtVq19sFUk05GJt7GfXwAB5R/FUwU/ZQrthLPxRJrV8HdL36AR/c2Gg==",
+  "size": 2774260,
   "minShell": "2.5.0"
  },
  "desktop": {
-  "file": "desktop-2.26.4.html",
-  "sig": "4v8/E0YkxgE9CSgT6Vz5zbyYNQXAPrEz9267QvsrOHr6dfseB7NFTpUNQQCSoK/YkQP0H1ighcFWzGd1Dbe87Q==",
-  "size": 2768980,
+  "file": "desktop-2.26.5.html",
+  "sig": "Z118eF0rfil+FFzHmzQJTGUugV7FJxq4pGgxAYCxKZsgIAwawfGf8Kl9tUW+F7MLzL2KhSs6v8+dll9czlocNA==",
+  "size": 2769248,
   "minShell": "2.5.0"
  },
  "apk": {
