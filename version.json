@@ -1,20 +1,19 @@
 {
- "version": "2.26.3",
- "date": "2026-12-09",
+ "version": "2.26.4",
+ "date": "2026-12-10",
  "notes": [
-  "Adding a product now has a photo box: take a photo or choose one while you enter the perfume, and it is saved with the product",
-  "Editing a product can change its photo too. The Photo studio is still there for a white background"
+  "Flyers & adverts: price list, recruit and collection designs fixed"
  ],
  "android": {
-  "file": "android-2.26.3.html",
-  "sig": "odZzmEjzJmWwEvptA6atGuO7BqMXRi59jnoVkFqO7KTPZ1shXSMVMeVCC4uE3iAGAfe3KCAuoeXhlgRvRf5pIQ==",
-  "size": 2772609,
+  "file": "android-2.26.4.html",
+  "sig": "37+0CQgIMLes8JYiN6z883/ckZz4TDN3XkUJPwB3v8/nd4rBqVppqnOx4hCfLnc48rk331OSeApLSTIfF+tYcg==",
+  "size": 2773992,
   "minShell": "2.5.0"
  },
  "desktop": {
-  "file": "desktop-2.26.3.html",
-  "sig": "Jw/JkUZkT8wVdeA4UyMHD77xtC/uzpJxUvq4am4dRoHlOGeAjM9rXxRcMD386fVqyodCAzulrwKPSmcT4GPrvQ==",
-  "size": 2767597,
+  "file": "desktop-2.26.4.html",
+  "sig": "4v8/E0YkxgE9CSgT6Vz5zbyYNQXAPrEz9267QvsrOHr6dfseB7NFTpUNQQCSoK/YkQP0H1ighcFWzGd1Dbe87Q==",
+  "size": 2768980,
   "minShell": "2.5.0"
  },
  "apk": {
