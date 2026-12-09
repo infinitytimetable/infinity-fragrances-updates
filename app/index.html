@@ -172,6 +172,7 @@ form legend{font-size:12.5px;font-weight:700;color:var(--muted);padding:0 4px}
 .kv dd{margin:0}
 .thumb{width:44px;height:58px;border:1px dashed var(--line);border-radius:6px;background:#fff;padding:0;cursor:pointer;flex:none;display:grid;place-items:center;font-size:10px;color:#8a8170;overflow:hidden}
 .thumb img{width:100%;height:100%;object-fit:contain}
+.tp-in{width:84px;text-align:right}
 .pf-photo{display:flex;gap:14px;align-items:center;margin:0 0 14px}.pf-ph{width:92px;height:120px;border:1px dashed var(--line);border-radius:10px;background:#fff;display:grid;place-items:center;overflow:hidden;font-size:11px;color:#8a8170;text-align:center;flex:none;padding:4px}.pf-ph img{width:100%;height:100%;object-fit:contain}.pf-pb{flex:1;min-width:0}.pf-pb .small{margin-top:8px}.pf-pb .small.bad{color:#b42318}
 .pf-file{position:absolute;width:1px;height:1px;opacity:0;overflow:hidden;pointer-events:none}.pf-pick{display:inline-flex;cursor:pointer}
 .tool{display:grid;grid-template-columns:330px minmax(0,1fr);gap:18px;align-items:start}
@@ -1493,13 +1494,36 @@ const rTown = id => tName(S.resellers[id]?.townId);
 const sortedTowns = () => Object.values(S.towns).sort((a, b) => a.name.localeCompare(b.name));
 const sortedRes = (all) => Object.values(S.resellers).filter(r => all || r.status !== 'inactive').sort((a, b) => a.name.localeCompare(b.name));
 const sortedProds = () => Object.values(S.products).sort((a, b) => a.name.localeCompare(b.name));
-const commLabel = r => r.commType === 'percent' ? `${num(r.commValue)}% of price` : r.commType === 'tiered' ? `${money(S.settings.tierFixed)} (≥${money(S.settings.tierMin).replace(' ', '')}) or ${num(S.settings.tierPct)}%` : `${money(r.commValue)} / bottle`;
+/* ---- Town prices: Lusaka sells cheaper than other towns ---- */
+const isLusakaName = n => /^\s*lusaka\s*$/i.test(String(n || ''));
+const townZone = t => !t ? '' : t.priceList === 'lusaka' ? 'lusaka' : t.priceList === 'standard' ? '' : (isLusakaName(t.name) ? 'lusaka' : '');
+const townZoneName = nm => { const k = String(nm || '').trim().toLowerCase(), t = Object.values(S.towns).find(x => String(x.name || '').trim().toLowerCase() === k); return t ? townZone(t) : (isLusakaName(nm) ? 'lusaka' : ''); };
+const resZone = rid => townZone(S.towns[(S.resellers[rid] || {}).townId]);
+const mainZone = () => { const m = S.settings.mainPriceList; return m === 'lusaka' ? 'lusaka' : m === 'standard' ? '' : (/lusaka/i.test(S.settings.address || 'Lusaka') ? 'lusaka' : ''); };
+const locZone = id => { const l = id && id !== 'main' ? shopOf(id) : null; return l ? (l.town ? townZoneName(l.town) : '') : mainZone(); };
+const hasLs = p => num(p.lsSell) > 0 || num(p.lsWs1) > 0 || num(p.lsWs2) > 0;
+const anyTownPrices = () => Object.values(S.products).some(hasLs);
+const ZONE_NAME = {'':'Normal prices', lusaka:'Lusaka prices'};
+function zonePrice(p, zone, k = 0){
+  if (typeof p === 'string') p = S.products[p]; if (!p) return 0;
+  if (zone === 'lusaka') {
+    const ls = num(p.lsSell);
+    if (k === 0) { if (ls > 0) return r2(ls); }
+    else { const own = p['lsWs' + k]; if (own !== '' && own != null && num(own) > 0) return r2(num(own)); if (ls > 0) return Math.min(wsPrice(p, k), Math.max(0, Math.round(ls * (1 - wsPct(k) / 100) / 5) * 5)); }
+  }
+  return k === 0 ? num(p.sellPrice) : wsPrice(p, k);
+}
+const commLabel = r => r.commType === 'none' ? 'No commission' : r.commType === 'percent' ? `${num(r.commValue)}% of price` : r.commType === 'tiered' ? `${money(S.settings.tierFixed)} (≥${money(S.settings.tierMin).replace(' ', '')}) or ${num(S.settings.tierPct)}%` : `${money(r.commValue)} / bottle`;
 
 function children(rid){ return Object.values(S.resellers).filter(r => r.recruiterId === rid); }
 function descendants(rid, acc = new Set()){ children(rid).forEach(c => { if (!acc.has(c.id)) { acc.add(c.id); descendants(c.id, acc); } }); return acc; }
 
 const minCommPct = () => num(S.settings.minCommPct ?? 10);
-function ownComm(r, qty, price, rule){ return Math.max(baseComm(r, qty, price, rule), minCommPct() / 100 * num(price) * qty); }
+function ownComm(r, qty, price, rule){
+  if (r.commType === 'none') return 0;
+  if (r.commExact && (r.commType === 'percent' || r.commType === 'fixed')) return r.commType === 'percent' ? num(r.commValue) / 100 * qty * num(price) : num(r.commValue) * qty;   // Lusaka list: the owner's choice is used exactly, no minimum
+  return Math.max(baseComm(r, qty, price, rule), minCommPct() / 100 * num(price) * qty);
+}
 function baseComm(r, qty, price, rule){
   const st = S.settings;
   if (num(price) > 0 && num(price) < num(st.smallMax ?? 100)) return num(st.smallComm ?? 10) * qty;
@@ -1732,7 +1756,7 @@ function arrears(rid){
 function expectedFor(rid, C){
   const h = (C.held[rid] || {}), o = {bottles:0, value:0, own:0, team:0, cost:0};
   for (const [pid, q] of Object.entries(h)) {
-    if (q <= 0) continue; const p = S.products[pid] || {}, price = num(C.hp?.[rid]?.[pid]) || num(p.sellPrice);
+    if (q <= 0) continue; const p = S.products[pid] || {}, price = num(C.hp?.[rid]?.[pid]) || zonePrice(p, resZone(rid));
     o.bottles += q; o.value += q * price; o.cost += q * num(p.costPrice);
     commFor(rid, q, price, C.hr?.[rid]?.[pid]).forEach(c => { c.level ? o.team += c.amount : o.own += c.amount; });
   }
@@ -1925,11 +1949,11 @@ PAGES.products = C => {
   const ps = sortedProds();
   const heldBy = pid => Object.values(C.held).reduce((t, h) => t + Math.max(0, h[pid] || 0), 0);
   return head('Products', 'Your perfume catalogue with cost and selling prices. Selling price fills in automatically when you record a sale.',
-      btn('+ Add product', 'prodNew', {}, 'pri') + btn('Edit categories', 'catEdit'))
-    + (ps.length ? `<div class="card"><div class="tw"><table class="t"><thead><tr><th>Perfume</th><th>Barcode</th><th>Category</th><th class="n">Cost</th><th class="n">Selling</th><th class="n">Margin</th><th class="n">In store</th><th class="n">With resellers</th><th></th></tr></thead><tbody>
+      btn('+ Add product', 'prodNew', {}, 'pri') + btn('Town prices', 'tpEdit') + btn('Edit categories', 'catEdit'))
+    + (ps.length ? `<div class="card"><div class="tw"><table class="t"><thead><tr><th>Perfume</th><th>Barcode</th><th>Category</th><th class="n">Cost</th><th class="n">Selling</th>${anyTownPrices() ? '<th class="n">Lusaka</th>' : ''}<th class="n">Margin</th><th class="n">In store</th><th class="n">With resellers</th><th></th></tr></thead><tbody>
       ${ps.map(p => { const mg = num(p.sellPrice) - num(p.costPrice), st = C.store[p.id] || 0, lowAt = num(p.reorderLevel || S.settings.lowStock);
         return `<tr><td style="display:flex;gap:10px;align-items:flex-start"><button type="button" class="thumb" data-act="toStudio" data-id="${p.id}" title="Edit photo in Photo studio">${imgOf(p.id) ? `<img src="${imgOf(p.id)}" alt="">` : '<span>+ photo</span>'}</button><div><b>${esc(p.name)}</b>${p.size ? ` <span class="mut">${esc(p.size)}ml</span>` : ''}${p.notes ? `<div class="small mut">${esc(p.notes)}</div>` : ''}${!num(p.costPrice) ? '<div><span class="pill warn">Cost price not set</span></div>' : ''}</div></td><td class="small">${p.barcode ? esc(p.barcode) : '<span class="mut">—</span>'}</td><td>${esc(p.category || '')}</td>
-        <td class="n">${money(p.costPrice)}</td><td class="n">${money(p.sellPrice)}</td><td class="n">${signed(mg)}</td>
+        <td class="n">${money(p.costPrice)}</td><td class="n">${money(p.sellPrice)}</td>${anyTownPrices() ? `<td class="n">${hasLs(p) ? money(zonePrice(p, 'lusaka')) : '—'}</td>` : ''}<td class="n">${signed(mg)}</td>
         <td class="n">${int(st)} ${st <= lowAt ? `<span class="pill ${st <= 0 ? 'bad' : 'warn'}">Low</span>` : ''}</td><td class="n">${int(heldBy(p.id))}</td><td>${btn('Edit', 'prodEdit', {id:p.id}, 'sm ghost')}</td></tr>`; }).join('')}
     </tbody></table></div></div>` : empty('No products yet. Add your perfumes, or send your catalogues and they can be loaded for you.<br><br>' + btn('+ Add product', 'prodNew', {}, 'pri')));
 };
@@ -1949,7 +1973,7 @@ PAGES.stock = C => {
     </tbody></table></div>` : empty('Add products first.')}</div>
     ${multiLoc() ? `<div class="card"><h2>Stock by location</h2><div class="tw"><table class="t"><thead><tr><th>Perfume</th>${locs().map(l => `<th class="n">${esc(l.name)}</th>`).join('')}</tr></thead><tbody>${ps.filter(p => locs().some(l => (C.storeLoc[l.id]?.[p.id] || 0) !== 0)).map(p => `<tr><td>${esc(pName(p.id))}</td>${locs().map(l => `<td class="n">${int(C.storeLoc[l.id]?.[p.id] || 0)}</td>`).join('')}</tr>`).join('')}</tbody></table></div></div>` : ''}
     <div class="card"><h2>Stock with resellers now</h2>${heldRows.length ? `<div class="tw"><table class="t"><thead><tr><th>Reseller</th><th>Town</th><th>Perfumes held</th><th class="n">Bottles</th><th class="n">Value at selling price</th></tr></thead><tbody>
-      ${heldRows.map(([rid, h]) => { const items = Object.entries(h).filter(([, v]) => v > 0); const b = items.reduce((t, [, v]) => t + v, 0), val = items.reduce((t, [p, v]) => t + v * (num(C.hp?.[rid]?.[p]) || num(S.products[p]?.sellPrice)), 0);
+      ${heldRows.map(([rid, h]) => { const items = Object.entries(h).filter(([, v]) => v > 0); const b = items.reduce((t, [, v]) => t + v, 0), val = items.reduce((t, [p, v]) => t + v * (num(C.hp?.[rid]?.[p]) || zonePrice(p, resZone(rid))), 0);
         return `<tr><td><button class="link" data-act="resView" data-id="${rid}">${esc(rName(rid))}</button></td><td>${esc(rTown(rid))}</td><td class="small">${items.map(([p, v]) => `${esc(pName(p))} × ${v}`).join('<br>')}</td><td class="n">${int(b)}</td><td class="n">${money(val)}</td></tr>`; }).join('')}
     </tbody></table></div>` : empty('No stock is out with resellers.')}</div>
     <div class="card"><h2>Movements in ${monthLabel(m)} <span>${monthFilter()}</span></h2>${moves.length ? `<div class="tw"><table class="t"><thead><tr><th>Date</th><th>Type</th><th>Perfume</th><th class="n">Bottles</th><th>Reseller / supplier / note</th><th></th></tr></thead><tbody>
@@ -2150,17 +2174,45 @@ function heldHint(){
   el.textContent = items.length ? `${rName(rid)} is holding: ` + items.map(([p, v]) => `${pName(p)} × ${v}`).join(', ') : `${rName(rid)} is holding no stock.`;
 }
 
+/* Town prices: one table for the Lusaka list, with a one-tap start from a reseller's own prices */
+function townPricesForm(){
+  const C = compute(), ps = sortedProds().filter(p => (p.status || 'active') !== 'inactive'); if (!ps.length) return toast('Add your perfumes first.', true);
+  const lus = sortedRes().filter(r => resZone(r.id) === 'lusaka'), withP = lus.filter(r => Object.keys(C.hp?.[r.id] || {}).length), def = withP.find(r => /triza/i.test(r.name)) || withP[0] || lus[0], m1 = wsMin(1), m2 = wsMin(2);
+  modal('Town prices', `<p class="hint">Resellers, shops and flyers in towns on the Lusaka price list use these prices. Leave a box empty to use the normal price. Empty ${m1}+ and ${m2}+ boxes are worked out from the Lusaka price.</p>
+    ${lus.length ? `<fieldset><legend>Start from a reseller's prices</legend><div class="grid2"><label for="tp-from">Reseller<select id="tp-from">${lus.map(r => `<option value="${r.id}" ${def && def.id === r.id ? 'selected' : ''}>${esc(r.name)}</option>`).join('')}</select></label><div style="align-self:end">${btn('Fill from their prices', 'tpFill', {}, 'sm pri')}</div></div><p class="hint" id="tp-note">Uses the price on their latest dispatch of each perfume. You can change any price before you save.</p></fieldset>` : '<p class="hint">Tip: once you add a reseller in Lusaka, you can fill these prices from what you charged them.</p>'}
+    <label for="tp-main">Main store and point of sale<select id="tp-main" name="mainPriceList"><option value="auto" ${!S.settings.mainPriceList || S.settings.mainPriceList === 'auto' ? 'selected' : ''}>Automatic (follows your business address)</option><option value="lusaka" ${S.settings.mainPriceList === 'lusaka' ? 'selected' : ''}>Lusaka prices</option><option value="standard" ${S.settings.mainPriceList === 'standard' ? 'selected' : ''}>Normal prices</option></select></label>
+    <div class="tw"><table class="t"><thead><tr><th>Perfume</th><th class="n">Normal</th><th class="n">Lusaka</th><th class="n">Lusaka ${m1}+</th><th class="n">Lusaka ${m2}+</th></tr></thead><tbody>
+    ${ps.map(p => `<tr><td><b>${esc(p.name)}</b>${p.size ? ` <span class="mut">${esc(p.size)}ml</span>` : ''}</td><td class="n">${money(p.sellPrice)}</td>
+      <td class="n"><input class="tp-in" name="ls_${p.id}" data-pid="${p.id}" type="number" min="0" step="0.01" value="${p.lsSell ?? ''}" placeholder="${num(p.sellPrice)}" aria-label="Lusaka price, ${esc(pName(p.id))}"></td>
+      <td class="n"><input class="tp-in" name="l1_${p.id}" type="number" min="0" step="0.01" value="${p.lsWs1 ?? ''}" placeholder="Auto" aria-label="Lusaka ${m1}+ price, ${esc(pName(p.id))}"></td>
+      <td class="n"><input class="tp-in" name="l2_${p.id}" type="number" min="0" step="0.01" value="${p.lsWs2 ?? ''}" placeholder="Auto" aria-label="Lusaka ${m2}+ price, ${esc(pName(p.id))}"></td></tr>`).join('')}
+    </tbody></table></div>`,
+  async d => {
+    let n = 0; const blank = v => String(v ?? '').trim() === '' ? '' : Math.max(0, num(v));
+    for (const p of ps) { const a = blank(d['ls_' + p.id]), b = blank(d['l1_' + p.id]), c = blank(d['l2_' + p.id]); if (a !== (p.lsSell ?? '') || b !== (p.lsWs1 ?? '') || c !== (p.lsWs2 ?? '')) { await put('products', {...S.products[p.id], lsSell:a, lsWs1:b, lsWs2:c}); n++; } }
+    if ((d.mainPriceList || 'auto') !== (S.settings.mainPriceList || 'auto')) await putSettings({mainPriceList:d.mainPriceList || 'auto'});
+    toast(n ? `Lusaka prices saved for ${n} perfume${n === 1 ? '' : 's'}` : 'Saved');
+  }, {wide:true, label:'Save Lusaka prices'});
+}
+function tpFillFrom(){
+  const rid = $('#tp-from')?.value, hp = (rid && compute().hp?.[rid]) || {}; let n = 0;
+  document.querySelectorAll('#m-form .tp-in[name^="ls_"]').forEach(i => { const v = num(hp[i.dataset.pid]); if (v > 0) { i.value = v; n++; } });
+  const el = $('#tp-note'); if (el) el.textContent = n ? `Filled ${n} perfume${n === 1 ? '' : 's'} from ${rName(rid)}'s latest dispatch prices. Check them, then tap Save Lusaka prices.` : `${rName(rid)} has no dispatches with prices yet.`;
+}
+
 /* Town */
 function townForm(t = {}){
   modal(t.id ? 'Edit town' : 'Add a town', `
     <label for="f-tname">Town name<input id="f-tname" name="name" value="${esc(t.name)}" placeholder="e.g. Kitwe" required></label>
     <label for="f-prov">Province<select id="f-prov" name="province"><option value="">Choose…</option>${PROVINCES.map(p => `<option ${t.province === p ? 'selected' : ''}>${p}</option>`).join('')}</select></label>
+    <label for="f-tpl">Price list for this town<select id="f-tpl" name="priceList"><option value="auto" ${!t.priceList || t.priceList === 'auto' ? 'selected' : ''}>Automatic (Lusaka gets the Lusaka prices)</option><option value="lusaka" ${t.priceList === 'lusaka' ? 'selected' : ''}>Lusaka prices</option><option value="standard" ${t.priceList === 'standard' ? 'selected' : ''}>Normal prices</option></select></label>
+    <p class="hint">Set the Lusaka prices under Products, Town prices. Resellers and shops in this town use the list you pick here.</p>
     <label for="f-tnotes">Notes<textarea id="f-tnotes" name="notes" placeholder="Delivery route, bus station, contact person…">${esc(t.notes)}</textarea></label>
     ${t.id ? `<button type="button" class="btn danger sm" data-act="townDel" data-id="${t.id}">Delete this town</button>` : ''}`,
   async d => {
     const name = d.name.trim(); if (!name) throw Error('Enter the town name.');
     if (Object.values(S.towns).some(x => x.id !== t.id && x.name.toLowerCase() === name.toLowerCase())) throw Error(`${name} is already on your list.`);
-    const saved = await put('towns', {...t, name, province:d.province, notes:d.notes.trim()});
+    const saved = await put('towns', {...t, name, province:d.province, priceList:d.priceList || 'auto', notes:d.notes.trim()});
     toast(t.id ? 'Town updated' : `${name} added`);
     if (UI.afterTown) { const cb = UI.afterTown; UI.afterTown = null; setTimeout(() => cb(saved.id), 50); }
   }, {label: t.id ? 'Save changes' : 'Add town'});
@@ -2181,10 +2233,11 @@ function resForm(r = {}, preTown){
     </div>
     <p class="hint">Missing the town? ${'<button type="button" class="link" data-act="townQuick">Add a new town</button>'}</p>
     <fieldset><legend>Commission on their own sales</legend><div class="grid2">
-      <label for="f-ctype">Type<select id="f-ctype" name="commType"><option value="tiered" ${(r.commType || st.defaultCommType) === 'tiered' ? 'selected' : ''}>September rule</option><option value="fixed" ${(r.commType || st.defaultCommType) === 'fixed' ? 'selected' : ''}>Fixed amount per bottle</option><option value="percent" ${(r.commType || st.defaultCommType) === 'percent' ? 'selected' : ''}>Percentage of selling price</option></select></label>
+      <label for="f-ctype">Type<select id="f-ctype" name="commType"><option value="tiered" ${(r.commType || st.defaultCommType) === 'tiered' ? 'selected' : ''}>September rule</option><option value="fixed" ${(r.commType || st.defaultCommType) === 'fixed' ? 'selected' : ''}>Fixed amount per bottle</option><option value="percent" ${(r.commType || st.defaultCommType) === 'percent' ? 'selected' : ''}>Percentage of selling price</option><option value="none" ${r.commType === 'none' ? 'selected' : ''}>No commission</option></select></label>
       <div data-when="commType=fixed|percent"><label for="f-cval">Rate (${esc(st.currency)} or %)<input id="f-cval" name="commValue" type="number" min="0" step="0.01" value="${r.commValue ?? st.defaultCommValue}" required></label></div>
       <label for="f-crl">Credit limit (most stock + money they may owe; 0 = no limit)<input id="f-crl" name="creditLimit" type="number" min="0" step="1" value="${r.creditLimit ?? ''}" placeholder="${num(st.creditLimit || 0) || 'No limit'}"></label>
       <p class="hint" data-when="commType=tiered" style="grid-column:1/-1">${tierText()}.</p>
+      <p class="hint" style="grid-column:1/-1">Resellers in a town on the Lusaka price list: commission is optional. Pick No commission, a percentage or a fixed amount. What you choose is used exactly, with no minimum.${r.id ? ' Changing it also changes the commission shown for their past sales.' : ''}</p>
     </div></fieldset>
     <div class="grid2">
       <label for="f-rjoin">Date joined<input id="f-rjoin" name="joinDate" type="date" value="${r.joinDate || today()}"></label>
@@ -2195,7 +2248,7 @@ function resForm(r = {}, preTown){
   async d => {
     if (!d.name.trim()) throw Error('Enter the reseller’s name.');
     if (!d.townId) throw Error('Choose a town.');
-    await put('resellers', {...r, name:d.name.trim(), phone:d.phone.trim(), townId:d.townId, recruiterId:d.recruiterId || '', commType:d.commType, commValue:num(d.commValue ?? r.commValue ?? 0), creditLimit:d.creditLimit === '' || d.creditLimit == null ? null : num(d.creditLimit), joinDate:d.joinDate, status:d.status, notes:d.notes.trim()});
+    await put('resellers', {...r, name:d.name.trim(), phone:d.phone.trim(), townId:d.townId, recruiterId:d.recruiterId || '', commType:d.commType, commValue:d.commType === 'none' ? 0 : num(d.commValue ?? r.commValue ?? 0), commExact:d.commType === 'none' || (townZone(S.towns[d.townId]) === 'lusaka' && (d.commType === 'percent' || d.commType === 'fixed')), creditLimit:d.creditLimit === '' || d.creditLimit == null ? null : num(d.creditLimit), joinDate:d.joinDate, status:d.status, notes:d.notes.trim()});
     toast(isNew ? `${d.name.trim()} added` : 'Reseller updated');
   }, {label: isNew ? 'Add reseller' : 'Save changes'});
 }
@@ -2285,13 +2338,18 @@ function prodForm(p = {}){
       <label for="f-pw1">Wholesale price, ${wsMin(1)}–${wsMin(2) - 1} bottles (optional)<input id="f-pw1" name="ws1" type="number" min="0" step="0.01" value="${p.ws1 ?? ''}" placeholder="Auto: ${wsPct(1)}% off"></label>
       <label for="f-pw2">Wholesale price, ${wsMin(2)}+ bottles (optional)<input id="f-pw2" name="ws2" type="number" min="0" step="0.01" value="${p.ws2 ?? ''}" placeholder="Auto: ${wsPct(2)}% off"></label>
     </div>
+    <fieldset><legend>Lusaka prices (optional)</legend><div class="grid2">
+      <label for="f-pls">Lusaka price per bottle<input id="f-pls" name="lsSell" type="number" min="0" step="0.01" value="${p.lsSell ?? ''}" placeholder="Same as normal"></label>
+      <label for="f-pl1">Lusaka, ${wsMin(1)}–${wsMin(2) - 1} bottles<input id="f-pl1" name="lsWs1" type="number" min="0" step="0.01" value="${p.lsWs1 ?? ''}" placeholder="Auto"></label>
+      <label for="f-pl2">Lusaka, ${wsMin(2)}+ bottles<input id="f-pl2" name="lsWs2" type="number" min="0" step="0.01" value="${p.lsWs2 ?? ''}" placeholder="Auto"></label>
+    </div><p class="hint">Used for resellers, shops and flyers in towns on the Lusaka price list. Leave blank to use the normal price.</p></fieldset>
     <label for="f-pnotes">Notes<input id="f-pnotes" name="notes" value="${esc(p.notes)}" placeholder="Scent notes, inspired by…"></label>
     ${p.id ? `<button type="button" class="btn danger sm" data-act="prodDel" data-id="${p.id}">Delete this product</button>` : ''}`,
   async d => {
     if (!d.name.trim()) throw Error('Enter the perfume name.');
     const bc = (d.barcode || '').trim(), dup = bc && Object.values(S.products).find(x => x.id !== p.id && String(x.barcode || '').trim() === bc);
     if (dup) throw Error(`Barcode ${bc} already belongs to ${pName(dup.id)}.`);
-    const sv = await put('products', {...p, barcode:bc, name:d.name.trim(), code:d.code.trim(), size:d.size, category:d.category, costPrice:num(d.costPrice), sellPrice:num(d.sellPrice), openingStock:Math.round(num(d.openingStock)), reorderLevel:Math.round(num(d.reorderLevel)), ws1:String(d.ws1 || '').trim() === '' ? '' : num(d.ws1), ws2:String(d.ws2 || '').trim() === '' ? '' : num(d.ws2), notes:d.notes.trim()});
+    const sv = await put('products', {...p, barcode:bc, name:d.name.trim(), code:d.code.trim(), size:d.size, category:d.category, costPrice:num(d.costPrice), sellPrice:num(d.sellPrice), openingStock:Math.round(num(d.openingStock)), reorderLevel:Math.round(num(d.reorderLevel)), ws1:String(d.ws1 || '').trim() === '' ? '' : num(d.ws1), ws2:String(d.ws2 || '').trim() === '' ? '' : num(d.ws2), lsSell:String(d.lsSell || '').trim() === '' ? '' : num(d.lsSell), lsWs1:String(d.lsWs1 || '').trim() === '' ? '' : num(d.lsWs1), lsWs2:String(d.lsWs2 || '').trim() === '' ? '' : num(d.lsWs2), notes:d.notes.trim()});
     if (photo) {
       try { await put('images', {id:sv.id, data:photo}); await put('products', {...sv, img:true}); }
       catch(e) { toast(`${p.id ? 'Product updated' : 'Product added'}, but the photo did not save. Open it again and add the photo.`, true); return; }
@@ -2350,10 +2408,13 @@ function purchaseForm(){
   }, {label:'Save purchase', wide:true});
 }
 function nextDispatchNo(){ const n = Object.values(S.dispatches).reduce((m, d) => Math.max(m, parseInt(String(d.no || '').replace(/\D/g, '')) || 0), 0); return 'DN-' + String(n + 1).padStart(4, '0'); }
+function dispZoneHint(){ const el = $('#disp-zone'); if (!el) return; const rid = $('#m-form [name=resellerId]')?.value, z = rid ? resZone(rid) : ''; el.innerHTML = rid ? `Price list for ${esc(rName(rid))}: <b>${ZONE_NAME[z]}</b>${z && !anyTownPrices() ? ' (no Lusaka prices entered yet, so normal prices apply. Set them under Products, Town prices.)' : ''}` : ''; }
 function issueForm(rid){
   if (!needProducts() || !needResellers()) return;
+  setTimeout(dispZoneHint, 80);
   const C = compute(), st = S.settings;
   modal('Dispatch stock to reseller', `<div class="grid2">${fDate()}<label for="f-res">Reseller<select id="f-res" name="resellerId" required>${resOptions(rid)}</select></label></div>
+    <p class="hint" id="disp-zone"></p>
     <p class="hint">In store now: ${sortedProds().filter(p => (C.store[p.id] || 0) > 0).map(p => `${esc(pName(p.id))} ${C.store[p.id]}`).join(' · ') || 'nothing. Receive stock first.'}</p>
     ${linesBlock('gift')}
     <p class="hint" style="margin-top:-6px">Tick <b>Gift</b> for bottles given free. They show on the notes as gifts and are not charged to the reseller.</p>
@@ -2372,9 +2433,9 @@ function issueForm(rid){
     const lines = readLines(f); if (!lines.length) throw Error('Add at least one perfume.');
     const CC = compute(), stock = multiLoc() ? (CC.storeLoc[d.loc || 'main'] || {}) : CC.store, need = {}; lines.forEach(l => need[l.productId] = (need[l.productId] || 0) + l.qty);
     for (const p in need) if (need[p] > (stock[p] || 0)) throw Error(`Only ${stock[p] || 0} × ${pName(p)} in ${multiLoc() ? locName(d.loc) : 'store'}. Receive stock first or reduce the quantity.`);
-    const dn = {id:uid(), no:nextDispatchNo(), date:d.date, resellerId:d.resellerId, method:d.method, courier:d.method === 'courier' ? d.courier.trim() : 'Hand delivery', waybill:(d.waybill || '').trim(), charge:num(d.charge), note:d.note.trim(), dispatchedBy:(d.dispatchedBy || '').trim(), status:'dispatched', lines:lines.map(l => l.gift ? {productId:l.productId, qty:l.qty, unitPrice:0, gift:true} : {productId:l.productId, qty:l.qty, unitPrice:num(S.products[l.productId]?.sellPrice)}), moveIds:[]};
+    const dn = {id:uid(), no:nextDispatchNo(), date:d.date, resellerId:d.resellerId, method:d.method, courier:d.method === 'courier' ? d.courier.trim() : 'Hand delivery', waybill:(d.waybill || '').trim(), charge:num(d.charge), note:d.note.trim(), dispatchedBy:(d.dispatchedBy || '').trim(), status:'dispatched', lines:lines.map(l => l.gift ? {productId:l.productId, qty:l.qty, unitPrice:0, gift:true} : {productId:l.productId, qty:l.qty, unitPrice:zonePrice(l.productId, resZone(d.resellerId))}), moveIds:[]};
     for (const l of lines.filter(x => x.gift)) { const mv = await put('moves', {kind:'adjust', date:d.date, productId:l.productId, qty:-l.qty, note:`Gift to ${rName(d.resellerId)} (${dn.no})`, dispatchId:dn.id, loc:d.loc || 'main'}); dn.moveIds.push(mv.id); }
-    for (const l of lines.filter(x => !x.gift)) { const mv = await put('moves', {kind:'issue', date:d.date, resellerId:d.resellerId, productId:l.productId, qty:l.qty, unitPrice:num(S.products[l.productId]?.sellPrice), note:d.note, dispatchId:dn.id, loc:d.loc || 'main'}); dn.moveIds.push(mv.id); }
+    for (const l of lines.filter(x => !x.gift)) { const mv = await put('moves', {kind:'issue', date:d.date, resellerId:d.resellerId, productId:l.productId, qty:l.qty, unitPrice:zonePrice(l.productId, resZone(d.resellerId)), note:d.note, dispatchId:dn.id, loc:d.loc || 'main'}); dn.moveIds.push(mv.id); }
     if (dn.charge > 0) { const c = await put('cash', {kind:'out', date:d.date, channel:d.chargeVia, amount:dn.charge, category:'Expense', expType:'Courier charges', description:`${dn.courier} · ${dn.no} to ${rName(d.resellerId)}${dn.waybill ? ' · ' + dn.waybill : ''}`, dispatchId:dn.id}); dn.cashId = c.id; }
     await put('dispatches', dn);
     const rr = S.resellers[d.resellerId]; if (rr?.portalUid && ADM()) { publishOne(d.resellerId); fbNotify(rr.portalUid, `Parcel ${dn.no} is on the way: ${lines.reduce((t, l) => t + l.qty, 0)} bottles${dn.courier ? ' by ' + dn.courier : ''}.`); }
@@ -2642,8 +2703,9 @@ function fixNumbers(o){
 }
 
 /* ======================= Version 2.0 ======================= */
-const APP_VERSION = '2.26.5';
+const APP_VERSION = '2.27.0';
 const CHANGELOG = [
+  ['2.27.0', '10 Dec 2026', ['Town prices: Lusaka can now sell cheaper than other towns. Open Stock, Products, Town prices to set a Lusaka price, a 3+ price and a 6+ price for each perfume. One tap fills them from a reseller\'s own dispatch prices, for example Triza\'s', 'Every town can use the Lusaka list or the normal list (Automatic: Lusaka uses the Lusaka list). Resellers and shops follow their town', 'Dispatching stock to a reseller or shop fills in the price for their town, and the dispatch form tells you which list applies. The reseller app, shop apps, shop screens and the till use the same prices', 'The till at the main store follows your business address; change it in Town prices. Moving to another shop re-prices the cart', 'Flyers: a new "Prices for" choice (Normal or Lusaka) when Lusaka prices exist. The online shop asks customers "Where do you live?" and shows Lusaka prices to Lusaka customers', 'Commission is now optional: a reseller can have No commission, a percentage or a fixed amount. In a Lusaka-list town the choice you make is used exactly, with no minimum. Existing resellers are not changed']],
   ['2.26.5', '10 Dec 2026', ['Fixed: in Marketing > Flyers & adverts, ticking or choosing a perfume did nothing to the flyer. An old poster-maker rule was catching the tick before the flyer could change. Every design now updates as soon as you choose the perfumes']],
   ['2.26.4', '10 Dec 2026', ['Flyers & adverts fixed: the Price list no longer cuts off the second column of prices, and long perfume names wrap instead of being clipped', 'The "Earn with Infinity" design no longer pushes the order button and tagline off the page on the Square and Printed flyer sizes', 'The Collection design shows each perfume photo properly on the Square and Printed flyer sizes instead of a thin strip']],
   ['2.26.3', '9 Dec 2026', ['Adding a product now has a photo box: take a photo or choose one while you enter the perfume, and it is saved with the product', 'Editing a product can change its photo too. The Photo studio is still there for a white background']],
@@ -3284,7 +3346,7 @@ function snapshotFor(rid){
   const held = heldOf(rid, C).map(([p, q]) => { const pr = S.products[p] || {}; return {productId:p, name:pr.name || pName(p), size:pr.size || '', category:pr.category || '', qty:q, price:resPrice(rid, p, C)}; }).sort((x, y) => x.name.localeCompare(y.name));
   const m = today().slice(0, 7), kids = children(rid).map(k => { let b = 0, bonus = 0; Object.values(S.moves).forEach(x => { if (x.kind === 'sale' && x.resellerId === k.id && x.date?.startsWith(m)) b += num(x.qty); (x.comm || []).forEach(c => { if (c.rid === rid && c.level > 0 && x.resellerId === k.id) bonus += num(c.amount); }); }); return {name:k.name, town:tName(k.townId), bottlesThisMonth:b, bonusTotal:r2(bonus)}; });
   return {name:r.name, town:tName(r.townId), phone:r.phone || '', held, heldBottles:held.reduce((t, x) => t + x.qty, 0), heldValue:r2(held.reduce((t, x) => t + x.qty * x.price, 0)),
-    owes:r2(Math.max(0, a.net)), credit:r2(Math.max(0, -a.net)), sales:r2(a.sales), paid:r2(a.remit), earned:r2(a.earned), commRule:commShort(r), smallRule:`${kk(S.settings.smallComm ?? 10)} on bottles under ${kk(S.settings.smallMax ?? 100)}`,
+    owes:r2(Math.max(0, a.net)), credit:r2(Math.max(0, -a.net)), sales:r2(a.sales), paid:r2(a.remit), earned:r2(a.earned), commRule:commShort(r), smallRule:(r.commType === 'none' || r.commExact) ? '' : `${kk(S.settings.smallComm ?? 10)} on bottles under ${kk(S.settings.smallMax ?? 100)}`,
     statement:st.rows.slice(-40).map(e => ({date:e.date, text:e.text, dr:r2(e.dr), cr:r2(e.cr), bal:r2(e.bal)})), recruits:kids, nextDue:nextDueDate(), settleDay:sDay(), graceDay:num(S.settings.graceDay) || 15,
     parcels:Object.values(S.dispatches).filter(d => d.resellerId === rid).sort((x, y) => (y.date || '').localeCompare(x.date || '') || (y.no || '').localeCompare(x.no || '')).slice(0, 15).map(d => ({id:d.id, no:d.no || '', date:d.date || '', courier:d.method === 'hand' ? 'Delivered by hand' : (d.courier || ''), waybill:d.waybill || '', status:d.status || 'dispatched', deliveredDate:d.deliveredDate || '', items:(d.lines || []).map(l => ({name:pName(l.productId), qty:num(l.qty), price:num(l.unitPrice), gift:!!l.gift}))})),
     month:(() => { const rows = boardRows(today().slice(0, 7)), i = rows.findIndex(x => x.r.id === rid), me = rows[i] || {b:0, t:targetOf(r)}; return {label:monthLabel(today().slice(0, 7)), bottles:me.b, target:me.t, rank:me.b ? i + 1 : 0, sellers:rows.filter(x => x.b > 0).length}; })(),
@@ -3294,7 +3356,7 @@ function snapshotFor(rid){
 function publicDocs(){
   const m = today().slice(0, 7), C0 = compute(), rows = boardRows(m).filter(x => x.b > 0).slice(0, 15).map(x => ({name:x.r.name, town:tName(x.r.townId), bottles:x.b, badges:badgesFor(x.r.id, C0).map(b => b[0]).join(' ')}));
   const promos = Object.values(S.promos).filter(p => promoStatus(p) !== 'ended').map(p => ({name:p.name, badge:promoBadge(p), start:p.start, end:p.end, scope:p.scope === 'category' ? p.category : p.scope === 'products' ? (p.products || []).map(pName).join(', ') : 'All perfumes', resellers:!!(p.channels || {}).resellers}));
-  const prices = sortedProds().filter(p => (p.status || 'active') !== 'inactive').map(p => { const bp = bestPromo(p.id, num(p.sellPrice), 'resellers'); return {id:p.id, name:p.name, size:p.size || '', category:p.category || '', price:num(p.sellPrice), promo:bp && bp.price < num(p.sellPrice) ? {price:r2(bp.price), badge:promoBadge(bp.pr)} : null}; });
+  const prices = sortedProds().filter(p => (p.status || 'active') !== 'inactive').map(p => { const bp = bestPromo(p.id, num(p.sellPrice), 'resellers'); return {id:p.id, name:p.name, size:p.size || '', category:p.category || '', price:num(p.sellPrice), pl:hasLs(p) ? zonePrice(p, 'lusaka') : num(p.sellPrice), promo:bp && bp.price < num(p.sellPrice) ? {price:r2(bp.price), badge:promoBadge(bp.pr)} : null}; });
   return {leaderboard:{month:m, label:monthLabel(m), rows, updatedAt:nowISO()}, promotions:{list:promos, updatedAt:nowISO()}, prices:{list:prices, updatedAt:nowISO()}};
 }
 async function publishAll(quiet){
@@ -4024,7 +4086,7 @@ function rlPayload(rid){
   const parcels = Object.values(S.dispatches).filter(d => d.resellerId === rid).sort((x, y) => (y.date || '').localeCompare(x.date || '') || (y.no || '').localeCompare(x.no || '')).slice(0, 10).map(d => ({id:d.id, no:d.no || '', date:d.date || '', courier:d.method === 'hand' ? 'Delivered by hand' : (d.courier || ''), waybill:d.waybill || '', status:d.status === 'delivered' ? 'delivered' : 'dispatched', deliveredDate:d.deliveredDate || '', recvNote:d.recvNote || '', recvLines:Object.fromEntries((d.recvLines || []).map(l => [l.productId, num(l.qty)])), items:(d.lines || []).map(l => ({p:l.productId, name:pName(l.productId), qty:num(l.qty), gift:!!l.gift}))}));
   const pend = (OWN.lreqs?.[rid] || []).map(x => ({no:x.no || x.id, kind:x.kind, at:x.at || '', status:'pending', reason:'', decided:''}));
   const reports = [...pend, ...(r.linkLog || [])].sort((x, y) => (y.at || '').localeCompare(x.at || '')).slice(0, 14);
-  return {name:r.name, town:tName(r.townId), phone:r.phone || '', biz:bizName(), bizPhone:S.settings.phone || '', whatsapp:S.settings.storeWhatsapp || S.settings.phone || '', held, net:r2(a.net), parcels, hist:rlHist(rid), reports};
+  return {name:r.name, town:tName(r.townId), zone:resZone(rid), phone:r.phone || '', biz:bizName(), bizPhone:S.settings.phone || '', whatsapp:S.settings.storeWhatsapp || S.settings.phone || '', held, net:r2(a.net), parcels, hist:rlHist(rid), reports};
 }
 async function rlPublish(rid, force){
   const r = S.resellers[rid]; if (!r?.linkToken || !FB || !ADM() || FB_ME?.limited) return {err:'not ready'};
@@ -4142,7 +4204,7 @@ function rlReject(q){
 const AD_FMT = {status:['WhatsApp status', 1080, 1920], square:['Square post', 1080, 1080], flyer:['Flyer (A5, print)', 1240, 1754]};
 const FEST_AD = {christmas:{name:'Christmas', bg:'#0f3d26', bg2:'#06200f', fg:'#fff8ec', acc:'#e8c15a', card:'#fffdf7', ink:'#16130f'}, newyear:{name:'New Year', bg:'#141b3a', bg2:'#080b1c', fg:'#fff', acc:'#f2c84b', card:'#fff', ink:'#16130f'}, valentine:{name:'Valentine’s', bg:'#a8164a', bg2:'#5c0a27', fg:'#fff4f7', acc:'#ffc2d3', card:'#fff7f9', ink:'#2a0a16'}, women:{name:'Women’s Day', bg:'#5b1f7a', bg2:'#2e0d3f', fg:'#fff', acc:'#e3b7f2', card:'#fff', ink:'#2b1838'}, easter:{name:'Easter', bg:'#6a4fb5', bg2:'#3b2a74', fg:'#fff', acc:'#c9f0dd', card:'#fff', ink:'#1f2a1b'}, mothers:{name:'Mother’s Day', bg:'#8f2c55', bg2:'#4f1530', fg:'#fff', acc:'#ffd1e0', card:'#fff', ink:'#331520'}, africa:{name:'Africa Day', bg:'#1d5e2b', bg2:'#0c2f14', fg:'#fff', acc:'#f2b544', card:'#fff', ink:'#1e2410'}, blackfriday:{name:'Black Friday', bg:'#000', bg2:'#1b1b1b', fg:'#fff', acc:'#f2c94c', card:'#fff', ink:'#111'}, independence:{name:'Independence Day', bg:'#198a00', bg2:'#0c4a00', fg:'#fff', acc:'#ef7d00', card:'#fff', ink:'#14210f'}};
 const AD_THEME = {gold:{name:'Black & gold', bg:'#0b0a08', bg2:'#1d1912', fg:'#f6f3ec', acc:'#c9a24a', card:'#ffffff', ink:'#16130f'}, rose:{name:'Rose', bg:'#3b0d1f', bg2:'#5a1830', fg:'#fff4f6', acc:'#f2a7bd', card:'#fff7f9', ink:'#2a0a16'}, ivory:{name:'Ivory', bg:'#f6f1e6', bg2:'#ebe2cf', fg:'#1b1712', acc:'#a37b2c', card:'#ffffff', ink:'#16130f'}};
-function adBase(pid){ const s = RES.snap || {}, h = (s.held || []).find(x => x.productId === pid), p = (RES.pub.prices?.list || []).find(x => x.id === pid) || {}; const base = h ? h.price : (p.promo ? p.promo.price : p.price); return {base:r2(num(base)), name:p.name || h?.name || '', size:p.size || h?.size || '', promo:!h && p.promo ? p : null, held:h ? h.qty : 0}; }
+function adBase(pid){ const s = RES.snap || {}, h = (s.held || []).find(x => x.productId === pid), p = (RES.pub.prices?.list || []).find(x => x.id === pid) || {}; const base = h ? h.price : (p.promo ? p.promo.price : (s.zone === 'lusaka' && p.pl ? p.pl : p.price)); return {base:r2(num(base)), name:p.name || h?.name || '', size:p.size || h?.size || '', promo:!h && p.promo ? p : null, held:h ? h.qty : 0}; }
 const adMax = base => Math.max(base, Math.floor(base * (1 + num(RES.snap?.maxMarkup ?? 15) / 100)));
 function adState(){ return RES.ad || (RES.ad = {fmt:'status', theme:document.documentElement.dataset.festive ? 'fest' : 'gold', head:'New stock available!', sub:'Long-lasting perfumes · original quality', items:[], phone:true}); }
 function adsHTML(){
@@ -4479,8 +4541,8 @@ async function shopAccCreate(sid, reset){
   } catch(e) { toast(fbMsg(e), true); }
 }
 function shopSnapshot(sid){
-  const l = shopOf(sid), C = compute(), st = C.storeLoc[sid] || {};
-  const stock = sortedProds().filter(p => (p.status || 'active') !== 'inactive').map(p => { const bp = bestPromo(p.id, num(p.sellPrice), 'pos'); return {id:p.id, name:p.name, size:p.size || '', category:p.category || '', barcode:p.barcode || '', qty:Math.max(0, st[p.id] || 0), price:num(p.sellPrice), promo:bp && bp.price < num(p.sellPrice) ? {price:r2(bp.price), badge:promoBadge(bp.pr)} : null}; });
+  const l = shopOf(sid), C = compute(), st = C.storeLoc[sid] || {}, zn = locZone(sid);
+  const stock = sortedProds().filter(p => (p.status || 'active') !== 'inactive').map(p => { const sp = zonePrice(p, zn), bp = bestPromo(p.id, sp, 'pos'); return {id:p.id, name:p.name, size:p.size || '', category:p.category || '', barcode:p.barcode || '', qty:Math.max(0, st[p.id] || 0), price:sp, promo:bp && bp.price < sp ? {price:r2(bp.price), badge:promoBadge(bp.pr)} : null}; });
   const t = today(), recent = Object.values(S.receipts).filter(r => r.shop === sid && r.date >= iso(addDays(new Date(), -2))).sort((a, b) => (b.date + b.time).localeCompare(a.date + a.time)).slice(0, 60)
     .map(r => ({id:r.id, no:r.no, date:r.date, time:r.time, total:num(r.total), pay:r.pay, customer:r.customer || '', bottles:(r.lines || []).reduce((s2, x) => s2 + num(x.qty), 0), token:r.token || ''}));
   const lastNo = Object.values(S.receipts).filter(r => r.shop === sid).reduce((m, r) => Math.max(m, parseInt(String(r.no).split('-').pop()) || 0), 0);
@@ -4623,7 +4685,7 @@ function storeZones(){ return String(S.settings.storeZones || '').split(/\n+/).m
 async function publishStore(){
   if (!ADM()) return; const st = S.settings, C = compute();
   const avail = pid => Object.entries(C.storeLoc).filter(([k]) => !k.startsWith('transit:')).reduce((t, [, o]) => t + Math.max(0, o[pid] || 0), 0);
-  const list = sortedProds().filter(p => (p.status || 'active') !== 'inactive' && num(p.sellPrice) > 0 && (st.storeAll !== false || avail(p.id) > 0)).map(p => { const bp = bestPromo(p.id, num(p.sellPrice), 'pos'); return {id:p.id, name:p.name, size:p.size || '', category:p.category || '', price:num(p.sellPrice), w1:wsPrice(p, 1), w2:wsPrice(p, 2), promo:bp && bp.price < num(p.sellPrice) ? {price:r2(bp.price), badge:promoBadge(bp.pr)} : null, stock:Math.min(avail(p.id), 50)}; });
+  const list = sortedProds().filter(p => (p.status || 'active') !== 'inactive' && num(p.sellPrice) > 0 && (st.storeAll !== false || avail(p.id) > 0)).map(p => { const bp = bestPromo(p.id, num(p.sellPrice), 'pos'); return {id:p.id, name:p.name, size:p.size || '', category:p.category || '', price:num(p.sellPrice), w1:wsPrice(p, 1), w2:wsPrice(p, 2), ...(hasLs(p) ? {lp:zonePrice(p, 'lusaka'), lw1:zonePrice(p, 'lusaka', 1), lw2:zonePrice(p, 'lusaka', 2)} : {}), promo:bp && bp.price < num(p.sellPrice) ? {price:r2(bp.price), badge:promoBadge(bp.pr)} : null, stock:Math.min(avail(p.id), 50)}; });
   const doc = {open:st.storeOpen !== false, biz:bizName(), tagline:st.tagline || '', phone:st.phone || '', whatsapp:st.storeWhatsapp || st.phone || '', momo:st.storeMomo || '', momoName:st.storeMomoName || '', airtel:st.storeAirtel || '', airtelName:st.storeAirtelName || '', ws:{min1:wsMin(1), min2:wsMin(2)}, deposit:num(st.storeDeposit ?? 50), transportOther:num(st.storeTransportOther || 0), preDays:num(st.storePreDays ?? 7), leadDays:num(st.storeLeadDays ?? 1), delivery:st.storeDelivery || 'Delivery fee depends on your area; we will confirm it on WhatsApp.', shops:locs().filter(l => l.online !== false).map(l => ({id:l.id, name:l.name, town:l.town || '', address:l.address || ''})), list, fest:currentFestival(), festGreet:currentFestival() ? FESTIVALS[currentFestival()].greet : '', zones:storeZones(), updatedAt:nowISO()};
   try { await FB.set('store/catalog', doc); const cat = await catalogOps('if-storesig'); for (const op of cat.ops) { if (op[1].startsWith('public/cat_')) await FB.set(op[1].replace('public/', 'store/'), op[2]); if (op[1] === 'public/catalog') await FB.set('store/images', op[2]); } if (cat.ops.length) localStorage.setItem('if-storesig', cat.sig); } catch(e) {}
 }
@@ -4634,7 +4696,7 @@ const wsPrice = (p, k) => { const own = p['ws' + k]; if (own !== '' && own != nu
 function ordExpected(o){
   const lines = (o.lines || []).filter(l => S.products[l.productId]); if (!lines.length || lines.length !== (o.lines || []).length) return null;
   const n = lines.reduce((t, l) => t + num(l.qty), 0), tier = n >= wsMin(2) ? 2 : n >= wsMin(1) ? 1 : 0;
-  return r2(lines.reduce((t, l) => { const p = S.products[l.productId], bp = bestPromo(p.id, num(p.sellPrice), 'pos'); let u = bp && bp.price < num(p.sellPrice) ? r2(bp.price) : num(p.sellPrice); if (tier) u = Math.min(u, wsPrice(p, tier)); return t + num(l.qty) * u; }, 0));
+  return r2(lines.reduce((t, l) => { const zz = o.zone === 'lusaka' ? 'lusaka' : '', p = S.products[l.productId], sp = zonePrice(p, zz), bp = bestPromo(p.id, sp, 'pos'); let u = bp && bp.price < sp ? r2(bp.price) : sp; if (tier) u = Math.min(u, zonePrice(p, zz, tier)); return t + num(l.qty) * u; }, 0));
 }
 const ordLow = o => { const e = ordExpected(o); return e != null && num(o.total) - num(o.deliveryFee) < e - 1 ? e : null; };
 const ordLowHTML = o => { const e = ordLow(o); return e == null ? '' : `<div><span class="pill bad" title="The customer's phone worked out a lower total than today's prices">Check price: today ${money(e)}${num(o.deliveryFee) ? ' + transport' : ''}</span></div>`; };
@@ -4713,7 +4775,7 @@ function shopDispatchForm(sid){
     const have = compute().storeLoc[from] || {}, need = {}; lines.forEach(l => need[l.productId] = (need[l.productId] || 0) + l.qty);
     for (const p in need) if (need[p] > (have[p] || 0)) throw Error(`Only ${have[p] || 0} × ${pName(p)} at ${locName(from)}.`);
     const dn = {id:uid(), no:nextDispatchNo(), date:d.date, toLoc:d.toLoc, fromLoc:from, method:d.method, courier:d.method === 'courier' ? (d.courier || '').trim() || 'Courier' : 'Hand delivery', waybill:(d.waybill || '').trim(), charge:d.method === 'courier' ? num(d.charge) : 0, note:(d.note || '').trim(), dispatchedBy:(d.dispatchedBy || '').trim(), status:'dispatched',
-      lines:lines.map(l => ({productId:l.productId, qty:l.qty, unitPrice:num(S.products[l.productId]?.sellPrice)})), moveIds:[]};
+      lines:lines.map(l => ({productId:l.productId, qty:l.qty, unitPrice:zonePrice(l.productId, locZone(d.toLoc))})), moveIds:[]};
     for (const l of lines) { const mv = await put('moves', {kind:'transfer', date:d.date, productId:l.productId, qty:l.qty, from, to:TRANSIT(d.toLoc), dispatchId:dn.id, note:`${dn.no} ${locName(from)} → ${dnTo(dn)} (on the way)`}); dn.moveIds.push(mv.id); }
     if (dn.charge > 0) { const c = await put('cash', {kind:'out', date:d.date, channel:d.chargeVia, amount:dn.charge, category:'Expense', expType:'Courier charges', description:`${dn.courier} · ${dn.no} to ${dnTo(dn)}${dn.waybill ? ' · ' + dn.waybill : ''}`, dispatchId:dn.id}); dn.cashId = c.id; }
     await put('dispatches', dn);
@@ -5715,7 +5777,7 @@ async function applyShopCount(sid, q){
 /* ---------- reseller credit limits ---------- */
 function creditOf(rid, C){
   C = C || compute(); const r = S.resellers[rid] || {}, limit = num(r.creditLimit ?? S.settings.creditLimit ?? 0); if (!limit) return {limit:0, used:0, available:Infinity};
-  const held = heldOf(rid, C).reduce((t, [p, q]) => t + Math.max(0, q) * num(C.hp?.[rid]?.[p] ?? S.products[p]?.sellPrice), 0), owes = Math.max(0, (C.acc[rid] || {}).net || 0);
+  const held = heldOf(rid, C).reduce((t, [p, q]) => t + Math.max(0, q) * num(C.hp?.[rid]?.[p] ?? zonePrice(p, resZone(rid))), 0), owes = Math.max(0, (C.acc[rid] || {}).net || 0);
   const used = r2(held + owes); return {limit, used, available:r2(Math.max(0, limit - used))};
 }
 
@@ -6092,10 +6154,11 @@ This agreement continues until either party ends it by giving {notice} days' not
 Within {settle} days of the agreement ending, the Reseller returns all unsold bottles and pays all money owed for bottles sold, lost or damaged.`;
 const kk = n => (S.settings.currency || 'K') + int(n);
 const ord = n => n + (n % 10 === 1 && n !== 11 ? 'st' : n % 10 === 2 && n !== 12 ? 'nd' : n % 10 === 3 && n !== 13 ? 'rd' : 'th');
-function commShort(r){ const t = r.commType || S.settings.defaultCommType, v = num(r.commValue ?? S.settings.defaultCommValue), m = minCommPct();
+function commShort(r){ if (r.commType === 'none') return 'No commission'; if (r.commExact && (r.commType === 'percent' || r.commType === 'fixed')) return r.commType === 'percent' ? `${num(r.commValue)}% of the price` : `${kk(r.commValue)} a bottle`; const t = r.commType || S.settings.defaultCommType, v = num(r.commValue ?? S.settings.defaultCommValue), m = minCommPct();
   return (t === 'tiered' ? `Tiered (at least ${m}%)` : t === 'percent' ? `${Math.max(v, m)}% a bottle` : `${kk(v)} or ${m}%, whichever is more`) + `; ${kk(S.settings.smallComm ?? 10)} on bottles under ${kk(S.settings.smallMax ?? 100)}`; }
 function commText(r){
   const st = S.settings, t = r ? (r.commType || st.defaultCommType) : st.defaultCommType, v = r ? num(r.commValue ?? st.defaultCommValue) : num(st.defaultCommValue);
+  if (t === 'none') return 'no commission on their own sales (they keep their price list margin)';
   if (t === 'tiered') return `${kk(st.tierFixed)} on every bottle with a selling price of ${kk(st.tierMin)} or more, and ${num(st.tierPct)}% of the selling price on bottles below ${kk(st.tierMin)}`;
   if (t === 'percent') return `${v}% of the selling price of every bottle sold`;
   return `${kk(v)} on every bottle sold`;
@@ -6330,7 +6393,7 @@ function agreeResellers(){
 let SETTLE_RID = '';
 /* ================= After-break features ================= */
 const heldOf = (rid, C) => Object.entries((C || compute()).held[rid] || {}).filter(([, v]) => v > 0);
-const resPrice = (rid, pid, C) => num((C || compute()).hp?.[rid]?.[pid]) || num(S.products[pid]?.sellPrice);
+const resPrice = (rid, pid, C) => num((C || compute()).hp?.[rid]?.[pid]) || zonePrice(pid, resZone(rid));
 
 /* ---------- 1. Settlement day ---------- */
 PAGES.settlement = C => {
@@ -6557,7 +6620,7 @@ const AD_TPL = {
   job:{label:'Job advert', head:'', sub:'', offer:'', n:1},
   wslist:{label:'Wholesale price list', head:'Wholesale prices', sub:'Price per bottle · Mix and match any perfumes', offer:'', n:14}
 };
-UI.ad = {tpl:'product', size:'square', style:'black', head:AD_TPL.product.head, sub:'', offer:'', cta:'', picks:[], promoId:''};
+UI.ad = {tpl:'product', size:'square', style:'black', head:AD_TPL.product.head, sub:'', offer:'', cta:'', picks:[], promoId:'', zone:''};
 function adDefaults(t){ const a = AD_TPL[t]; UI.ad.head = a.head; UI.ad.sub = a.sub; UI.ad.offer = a.offer;
   if (t === 'promo') { let pr = S.promos[UI.ad.promoId]; if (!pr) { pr = Object.values(S.promos).filter(x => promoStatus(x) !== 'ended').sort((x, y) => x.start.localeCompare(y.start))[0]; UI.ad.promoId = pr ? pr.id : ''; }
     if (pr) { UI.ad.head = pr.name.replace(/\s+20\d\d$/, ''); UI.ad.sub = pr.start === pr.end ? `${fmtDate(pr.start)} only` : `${fmtDate(pr.start)} – ${fmtDate(pr.end)} · while stocks last`; UI.ad.offer = pr.kind === 'percent' ? `${num(pr.value)}% OFF` : pr.kind === 'amount' ? `${money(pr.value).replace(' ', '')} OFF` : pr.kind === 'price' ? `ALL ${money(pr.value).replace(' ', '')}` : `BUY ${num(pr.buy)} GET ${num(pr.get)} FREE`; } else UI.ad.sub = 'Make a promotion first on the Promotions tab'; } }
@@ -6568,6 +6631,7 @@ PAGES.adverts = () => {
   + `<div class="tool" data-tool="adverts"><form class="panel" id="fl-form">
       <h3>Design</h3><div class="seg" data-seg="tpl">${Object.entries(AD_TPL).map(([k, v]) => `<button type="button" class="${a.tpl === k ? 'on' : ''}" data-v="${k}">${v.label}</button>`).join('')}</div>
       <h3>Size</h3><div class="seg" data-seg="size">${Object.entries(AD_SIZES).map(([k, v]) => `<button type="button" class="${a.size === k ? 'on' : ''}" data-v="${k}">${v[2]}</button>`).join('')}</div>
+      ${anyTownPrices() ? `<label for="a-zone">Prices for<select id="a-zone" data-k="zone"><option value="">Normal prices (other towns)</option><option value="lusaka" ${a.zone === 'lusaka' ? 'selected' : ''}>Lusaka prices</option></select></label>` : ''}
       <label for="a-promo">Show promotion prices<select id="a-promo" data-k="promoId"><option value="">No, normal prices</option>${Object.values(S.promos).sort((x, y) => y.start.localeCompare(x.start)).map(pr => `<option value="${pr.id}" ${a.promoId === pr.id ? 'selected' : ''}>${esc(pr.name)} (${esc(promoBadge(pr))})</option>`).join('')}</select></label>
       <h3>Colours</h3><div class="seg" data-seg="style">${[['black','Black & gold'],['red','Black Friday red'],['white','White & gold'],['blush','Blush']].map(([k, v]) => `<button type="button" class="${a.style === k ? 'on' : ''}" data-v="${k}">${v}</button>`).join('')}</div>
       <label for="a-head">Headline<input id="a-head" data-k="head" value="${esc(a.head)}"></label>
@@ -6593,8 +6657,9 @@ function advertDoc(){
   const dark = a.style === 'black' || a.style === 'red', gold = a.style === 'red' ? '#e2313c' : dark ? '#d8b464' : '#b0883a', panel = dark ? '#1c1914' : a.style === 'blush' ? '#fffaf8' : '#ffffff';
   const cta = a.cta || ((a.tpl === 'hiring' || a.tpl === 'job') ? 'Apply online today' : `WhatsApp ${bizPhone() || 'us'} to order`);
   const pr = adPromo(), k0 = n => money(n).replace(' ', '');
-  const promoP = p => pr && pr.kind !== 'bxgy' && p.id && promoApplies(pr, p.id) ? promoUnit(pr, num(p.sellPrice)) : null;
-  const priceTag = p => { const np = promoP(p); return np != null && np < num(p.sellPrice) ? `<s style="opacity:.55;font-weight:600;font-size:.72em;margin-right:.3em;color:${dark ? '#f3ead6' : '#16130f'}">${k0(p.sellPrice)}</s>${k0(np)}` : k0(p.sellPrice); };
+  const zk = a.zone === 'lusaka' && anyTownPrices() ? 'lusaka' : '', zb = (p, k = 0) => zonePrice(p, zk, k);
+  const promoP = p => pr && pr.kind !== 'bxgy' && p.id && promoApplies(pr, p.id) ? promoUnit(pr, zb(p)) : null;
+  const priceTag = p => { const np = promoP(p); return np != null && np < zb(p) ? `<s style="opacity:.55;font-weight:600;font-size:.72em;margin-right:.3em;color:${dark ? '#f3ead6' : '#16130f'}">${k0(zb(p))}</s>${k0(np)}` : k0(zb(p)); };
   const logoRow = `<div style="display:flex;align-items:center;gap:${2 * u}px;justify-content:center"><img src="${LOGO}" style="width:${11 * u}px;height:${11 * u}px" alt=""><div class="serif" style="font-size:${5.4 * u}px;line-height:1;text-align:left">${esc(S.settings.businessName || 'Infinity Fragrances')}</div></div>`;
   const ctaBar = `<div style="background:${gold};color:#14110c;border-radius:${10 * u}px;padding:${2.6 * u}px ${5 * u}px;font-weight:800;font-size:${3.6 * u}px;text-align:center">${esc(cta)}</div>`;
   const badge = a.offer && a.tpl !== 'promo' ? `<div style="position:absolute;right:${5 * u}px;top:${5 * u}px;width:${22 * u}px;height:${22 * u}px;border-radius:50%;background:${gold};color:#14110c;display:flex;align-items:center;justify-content:center;text-align:center;font-weight:800;font-size:${3.2 * u}px;line-height:1.15;padding:${2.5 * u}px;transform:rotate(-8deg);box-shadow:0 ${u}px ${3 * u}px rgba(0,0,0,.25)">${esc(a.offer)}</div>` : '';
@@ -6649,13 +6714,13 @@ function advertDoc(){
       const cols = !tall ? ps.length || 1 : ps.length <= 2 ? ps.length || 1 : ps.length <= 4 ? 2 : 3;
       body = tiers + `<div style="flex:1;min-height:0;display:grid;grid-template-columns:repeat(${cols},1fr);grid-auto-rows:1fr;gap:${2 * u}px;margin:${2 * u}px 0 ${2.5 * u}px">${ps.map(p => `<div style="background:${panel};border-radius:${3 * u}px;padding:${1.4 * u}px;display:flex;flex-direction:column;min-height:0;overflow:hidden;color:${fg}">
         <div class="imgbox" style="flex:1;min-height:0"><img src="${imgOrPh(p.id)}" alt=""></div><div class="serif" style="text-align:center;font-size:${(cols > 2 ? 3.4 : 4.2) * u}px;line-height:1.05;padding-top:${0.6 * u}px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${esc(p.name)}</div>
-        <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:${0.5 * u}px;margin-top:${0.8 * u}px;text-align:center;font-size:${(cols > 2 ? 2.3 : 2.7) * u}px;line-height:1.2">${[['1+', num(p.sellPrice)], [`${m1}+`, wsPrice(p, 1)], [`${m2}+`, wsPrice(p, 2)]].map(([l, v], i) => `<div style="border-radius:${u}px;padding:${0.5 * u}px 0;${i === 2 ? `background:${gold};color:#14110c;` : `background:${dark ? 'rgba(255,255,255,.07)' : 'rgba(0,0,0,.05)'};`}"><div style="opacity:.75">${l}</div><b style="font-size:${(cols > 2 ? 2.8 : 3.3) * u}px">${K(v)}</b></div>`).join('')}</div></div>`).join('')}</div>`;
+        <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:${0.5 * u}px;margin-top:${0.8 * u}px;text-align:center;font-size:${(cols > 2 ? 2.3 : 2.7) * u}px;line-height:1.2">${[['1+', zb(p)], [`${m1}+`, zb(p, 1)], [`${m2}+`, zb(p, 2)]].map(([l, v], i) => `<div style="border-radius:${u}px;padding:${0.5 * u}px 0;${i === 2 ? `background:${gold};color:#14110c;` : `background:${dark ? 'rgba(255,255,255,.07)' : 'rgba(0,0,0,.05)'};`}"><div style="opacity:.75">${l}</div><b style="font-size:${(cols > 2 ? 2.8 : 3.3) * u}px">${K(v)}</b></div>`).join('')}</div></div>`).join('')}</div>`;
     } else {
       ps.splice(H / W > 1.6 ? 12 : tall ? 9 : 5);
       const row = (c, b) => `display:grid;grid-template-columns:2.4fr 1fr 1fr 1fr;gap:${u}px;align-items:baseline;padding:${(tall ? 1.35 : 0.75) * u}px ${u}px;${b}`;
       body = tiers + `<div style="flex:1;min-height:0;margin:${2 * u}px 0 ${2.5 * u}px;display:flex;flex-direction:column;justify-content:flex-start;overflow:hidden">
         <div style="${row()}font-size:${2.5 * u}px;letter-spacing:.08em;text-transform:uppercase;opacity:.8;border-bottom:${0.3 * u}px solid ${gold}"><span>Perfume</span><span style="text-align:right">Retail</span><span style="text-align:right">${m1}+</span><span style="text-align:right;color:${gold}">${m2}+</span></div>
-        ${ps.map(p => `<div style="${row()}border-bottom:1px dashed ${dark ? '#4a3f2e' : '#d9ccae'};font-size:${(tall ? 3.1 : 2.7) * u}px"><span style="font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${esc(p.name)} <span style="opacity:.6;font-weight:500;font-size:${2.3 * u}px">${p.size ? esc(p.size) + 'ml' : ''}</span></span><span style="text-align:right;opacity:.85">${K(num(p.sellPrice))}</span><b style="text-align:right">${K(wsPrice(p, 1))}</b><b style="text-align:right;color:${gold}">${K(wsPrice(p, 2))}</b></div>`).join('')}</div>`;
+        ${ps.map(p => `<div style="${row()}border-bottom:1px dashed ${dark ? '#4a3f2e' : '#d9ccae'};font-size:${(tall ? 3.1 : 2.7) * u}px"><span style="font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${esc(p.name)} <span style="opacity:.6;font-weight:500;font-size:${2.3 * u}px">${p.size ? esc(p.size) + 'ml' : ''}</span></span><span style="text-align:right;opacity:.85">${K(zb(p))}</span><b style="text-align:right">${K(zb(p, 1))}</b><b style="text-align:right;color:${gold}">${K(zb(p, 2))}</b></div>`).join('')}</div>`;
     }
   } else {
     const half = Math.ceil(ps.length / 2), colsL = [ps.slice(0, half), ps.slice(half)];
@@ -6962,9 +7027,11 @@ document.addEventListener('keydown', e => {
 const posChan = () => POS.seller ? 'resellers' : 'pos';
 function posLoyHTML(){ const L = LOY(); if (!L.on || POS.seller) return ''; const c = findCustomer(POS.customer, POS.phone); if (!c) return (POS.customer || POS.phone) ? '<div class="small mut" style="margin-top:4px">New customer: points start with this sale.</div>' : '';
   const pts = num(c.points); return `<div class="small" style="margin-top:6px">⭐ <b>${pts}</b> points${pts >= L.pts ? ` · ${POS.redeem ? `<b>${money(L.val)} off applied</b> ${btn('Undo', 'posRedeem', {}, 'sm ghost')}` : btn(`Use ${L.pts} points (−${money(L.val)})`, 'posRedeem', {}, 'sm')}` : ` · ${L.pts - pts} more for ${money(L.val)} off`}</div>`; }
-function posTilePrice(p){ const b = bestPromo(p.id, num(p.sellPrice), posChan()), g = bxgyFor(p.id, posChan());
-  return b ? `<span class="gold-t"><s>${money(p.sellPrice)}</s> ${money(b.price)}</span><span class="promo-tag">${esc(promoBadge(b.pr))}</span>` : `<span class="gold-t">${money(p.sellPrice)}</span>${g ? `<span class="promo-tag">${esc(promoBadge(g))}</span>` : ''}`; }
-function posReprice(){ POS.cart.forEach(l => { const p = S.products[l.pid]; if (!p || l.manual) return; const b = bestPromo(l.pid, num(p.sellPrice), posChan()); l.price = b ? b.price : num(p.sellPrice); l.promo = b ? b.pr.name : ''; }); }
+const posZone = () => POS.seller ? resZone(POS.seller) : locZone(posLoc());
+const posPrice = p => zonePrice(p, posZone());
+function posTilePrice(p){ const sp = posPrice(p), b = bestPromo(p.id, sp, posChan()), g = bxgyFor(p.id, posChan());
+  return b ? `<span class="gold-t"><s>${money(sp)}</s> ${money(b.price)}</span><span class="promo-tag">${esc(promoBadge(b.pr))}</span>` : `<span class="gold-t">${money(sp)}</span>${g ? `<span class="promo-tag">${esc(promoBadge(g))}</span>` : ''}`; }
+function posReprice(){ POS.cart.forEach(l => { const p = S.products[l.pid]; if (!p || l.manual) return; const sp = posPrice(p), b = bestPromo(l.pid, sp, posChan()); l.price = b ? b.price : sp; l.promo = b ? b.pr.name : ''; }); }
 /* Next receipt number. When several devices share the records (sync), each adds its own two-letter code, so two tills never give out the same number. */
 function nextReceiptNo(){
   const n = Object.values(S.receipts).reduce((m, r) => Math.max(m, parseInt(String(r.no).replace(/\D/g, '')) || 0), 0), no = 'R-' + String(n + 1).padStart(5, '0');
@@ -7016,7 +7083,7 @@ POS.sums = function(){
   POS.cart.forEach(l => { const g = bxgyFor(l.pid, posChan()); if (!g) return; const n = Math.floor(l.qty / (num(g.buy) + num(g.get))) * num(g.get); if (n > 0) { free += n * num(l.price); notes.push(`${g.name}: ${n} × ${pName(l.pid)} free`); } });
   const L0 = LOY(), red = POS.redeem ? Math.min(sub - Math.min(sub, free), L0.val) : 0;
   const auto = r2(Math.min(sub, free) + red), disc = Math.min(sub - auto, Math.max(0, num(POS.disc))), total = r2(sub - auto - disc);
-  const saved = r2(auto + POS.cart.reduce((t, l) => t + (l.promo ? l.qty * Math.max(0, num(S.products[l.pid]?.sellPrice) - num(l.price)) : 0), 0));
+  const saved = r2(auto + POS.cart.reduce((t, l) => t + (l.promo ? l.qty * Math.max(0, posPrice(S.products[l.pid] || {}) - num(l.price)) : 0), 0));
   return {sub, auto, disc, total, saved, notes, change:r2(num(POS.tendered) - total)};
 };
 POS.renderCart = function(){
@@ -7060,8 +7127,8 @@ POS.add = function(pid){
     if (posAvail(pid) <= 0 && el.length === 1) return confirmBox(`${esc(pName(pid))}: none at ${esc(locName(posLoc()))}, but ${el[0][1]} at ${esc(el[0][0])}. Sell from ${esc(el[0][0])} instead?`, () => { POS.loc = el[0][2]; POS.locBar(); POS.renderCart(); POS.grid(); POS.add(pid); }, 'Sell from there');
     toast(posOnlyMsg(pid), true); return;
   }
-  const b = bestPromo(pid, num(p.sellPrice), posChan());
-  if (l) l.qty++; else POS.cart.push({pid, qty:1, price:b ? b.price : num(p.sellPrice), promo:b ? b.pr.name : ''});
+  const sp = posPrice(p), b = bestPromo(pid, sp, posChan());
+  if (l) l.qty++; else POS.cart.push({pid, qty:1, price:b ? b.price : sp, promo:b ? b.pr.name : ''});
   POS.renderCart(); $('#pos-scan')?.focus();
 };
 POS.today = function(){
@@ -7128,7 +7195,7 @@ TOOLS.pos = {
   refresh(){ POS.locBar(); POS.grid(); POS.today(); },
   input(t){
     if (t.id === 'pos-search') { POS.q = t.value; POS.grid(); }
-    else if (t.id === 'pos-loc') { POS.loc = t.value; POS.locBar(); POS.renderCart(); POS.grid(); }
+    else if (t.id === 'pos-loc') { POS.loc = t.value; posReprice(); POS.locBar(); POS.renderCart(); POS.grid(); }
     else if (t.id === 'pos-seller') { POS.seller = t.value; posReprice(); POS.locBar(); POS.renderCart(); POS.grid(); }
     else if (t.id === 'pos-instock') { POS.inStock = t.checked; POS.grid(); }
     else if (t.dataset.pi != null) { const l = POS.cart[+t.dataset.pi]; l.price = t.value; l.manual = true; POS.totals(); }
@@ -7589,7 +7656,7 @@ function resellerReportPages(rid){
       ${kpi('Bottles received', int(issued), `${int(dns.length)} parcel${dns.length === 1 ? '' : 's'}${gifts ? ` + ${gifts} gift${gifts > 1 ? 's' : ''}` : ''}`)}${kpi('Bottles sold', int(a.bottles), money(a.sales))}${kpi('Bottles held now', int(e.bottles), money(e.value) + ' at selling price')}${kpi('Returned', int(returned), '')}
       ${kpi('Paid to us', money(a.remit - (a.kept || 0)), 'cash and mobile money')}${kpi('Commission earned', money(a.earned), `kept or paid ${money(a.paid)}`)}${kpi('Owes now', money(Math.max(0, a.net)), a.net < -0.009 ? 'we owe ' + money(-a.net) : 'for bottles sold')}${kpi('Expected when sold', money(e.totalCash), 'after commission')}</div>`;
   const held = Object.entries(C.held[rid] || {}).filter(([, v]) => v > 0);
-  const price = p => num(C.hp?.[rid]?.[p]) || num(S.products[p]?.sellPrice);
+  const price = p => num(C.hp?.[rid]?.[p]) || zonePrice(p, resZone(rid));
   const st = statement(rid).rows;
   return pagedDoc({title:`${r.name} · reseller summary`, firstTop, firstH:420, blocks:[
     {title:'Stock held now', head:'<tr><th>Perfume</th><th>Size</th><th class="n">Bottles</th><th class="n">Price each</th><th class="n">Value</th></tr>',
@@ -7945,7 +8012,7 @@ const ACT = {
     confirmBox(`Delete ${esc(rName(d.id))}?`, () => del('resellers', d.id)); },
   prodNew: () => prodForm(), prodEdit: d => prodForm(S.products[d.id]),
   prodDel: d => { if (Object.values(S.moves).some(m => m.productId === d.id)) return toast('This product has stock or sales entries and cannot be deleted.', true); confirmBox(`Delete ${esc(pName(d.id))}?`, () => del('products', d.id)); },
-  purchase: () => purchaseForm(), issue: d => issueForm(d.id), returnStock: d => returnForm(d.id), adjust: () => adjustForm(),
+  purchase: () => purchaseForm(), issue: d => issueForm(d.id), returnStock: d => returnForm(d.id), adjust: () => adjustForm(), tpEdit: () => townPricesForm(), tpFill: () => tpFillFrom(),
   saleRes: d => saleResForm(d.id), saleDirect: () => saleDirectForm(),
   moneyIn: d => moneyInForm(d.cat, d.id, d.cust), moneyOut: d => moneyOutForm(d.cat, d.id, d.sup), payComm: d => payCommForm(d.id), transfer: () => transferForm(),
   delMove: d => { const m = S.moves[d.id]; if (!m) return; if (m.receiptId && S.receipts[m.receiptId]) return toast(`This sale is on receipt ${S.receipts[m.receiptId].no}. Void it on the Point of sale page.`, true); if (m.dispatchId && S.dispatches[m.dispatchId]) return toast(`This was sent on ${S.dispatches[m.dispatchId].no}. Delete it from Dispatch & delivery.`, true); confirmBox(`Delete this entry (${m.qty} × ${esc(pName(m.productId))}, ${fmtDate(m.date)})?${m.cashId ? ' Its cash book entry will be deleted too.' : ''}`, async () => { if (m.cashId) await del('cash', m.cashId); await del('moves', d.id); toast('Deleted'); }); },
@@ -7997,7 +8064,8 @@ const ssNewScreen = (name, loc) => ({id:uid(), name, loc:loc || 'main', theme:'m
 /* ---------- what is on the screen right now ---------- */
 const ssOk = p => p && (p.status || 'active') !== 'inactive' && num(p.sellPrice) > 0;
 const ssImg = pid => S.images['hd_' + pid]?.data || imgOf(pid) || '';
-function ssPrice(pid){ const base = num(S.products[pid]?.sellPrice), b = bestPromo(pid, base, 'pos'); return b && b.price < base ? {now:b.price, was:base} : {now:base, was:0}; }
+let SS_Z = '';
+function ssPrice(pid){ const base = zonePrice(pid, SS_Z), b = bestPromo(pid, base, 'pos'); return b && b.price < base ? {now:b.price, was:base} : {now:base, was:0}; }
 function ssItem(p){ const pr = ssPrice(p.id); return {id:p.id, name:p.name, size:p.size ? p.size + ' ml' : '', cat:p.category || '', img:ssImg(p.id), now:pr.now, was:pr.was}; }
 function ssPool(sc, stock){ const st = stock || compute().storeLoc[sc.loc || 'main'] || {}, keep = sc.keep || []; return sortedProds().filter(p => ssOk(p) && (sc.hideOut === false || num(st[p.id]) > 0 || keep.includes(p.id))); }
 function ssBest(sc, pool, n, needImg){
@@ -8063,7 +8131,7 @@ function ssOne(sc, sl, pool, fest, d, ci, all){
       let ps = (sl.pids && sl.pids.length) ? sl.pids.map(id => all.find(x => x.id === id)).filter(Boolean) : ssBest(sc, pool.filter(p => promoApplies(pr, p.id)), 3, true);
       if (!ps.length && !(sl.pids && sl.pids.length)) ps = ssBest(sc, pool.filter(p => promoApplies(pr, p.id)), 3, false);
       if (!ps.length) return null;
-      const items = ps.slice(0, 3).map(p => { const it = ssItem(p); if (pr.kind !== 'bxgy') { const np = promoUnit(pr, num(p.sellPrice)); it.now = np; it.was = np < num(p.sellPrice) ? num(p.sellPrice) : 0; } else { it.now = num(p.sellPrice); it.was = 0; } return it; });
+      const items = ps.slice(0, 3).map(p => { const it = ssItem(p); if (pr.kind !== 'bxgy') { const sp = zonePrice(p, SS_Z), np = promoUnit(pr, sp); it.now = np; it.was = np < sp ? sp : 0; } else { it.now = zonePrice(p, SS_Z); it.was = 0; } return it; });
       return {...base('promo'), theme:th(/black\s*friday/i.test(pr.name) || fest === 'blackfriday' ? 'bold' : null), eyebrow:sl.eyebrow == null ? 'Special offer' : sl.eyebrow, titleHTML:ssRich(sl.title || pr.name), text:sl.text || pr.note || ('Until ' + fmtDate(pr.end)), badge:promoBadge(pr), items};
     }
     case 'season': {
@@ -8080,7 +8148,7 @@ function ssOne(sc, sl, pool, fest, d, ci, all){
   return null;
 }
 function ssBuild(sc, d, opt){
-  d = d || new Date(); opt = opt || {};
+  d = d || new Date(); opt = opt || {}; SS_Z = locZone(sc.loc || 'main');
   const pool = ssPool(sc), all = sortedProds().filter(ssOk), fest = opt.fest !== undefined && opt.fest !== '' ? opt.fest : festivalFor(iso(d)), out = [];
   (sc.slides || []).forEach((sl, ci) => { if (!opt.all && !ssWhen(sl, d)) return; const r = ssOne(sc, sl, pool, fest, d, ci, all); if (r) (Array.isArray(r) ? r : [r]).forEach(x => out.push(x)); });
   out.forEach((s, i) => { s.i = i; s.n = out.length; });
@@ -9522,7 +9590,7 @@ document.addEventListener('change', async e => {
   const t = e.target;
   if (t.closest('#m-form')) {
     applyWhen();
-    if (t.name === 'resellerId') { heldHint(); owesHint(); settleFill(); }
+    if (t.name === 'resellerId') { heldHint(); owesHint(); settleFill(); dispZoneHint(); }
     if (t.name === 'ip') { const pr = t.closest('tr')?.querySelector('[name=ipr]'); if (pr) pr.value = num(S.products[t.value]?.sellPrice); }
     if (t.closest('.line')) t.closest('.line').removeAttribute('data-fresh');
     if (t.classList.contains('line-prod')) { const p = S.products[t.value], type = t.closest('.lines').dataset.type, pr = t.parentElement.querySelector('.line-price'), rid = t.form?.elements.resellerId?.value; if (p && pr) { const base = type === 'purchase' ? num(p.costPrice) : (rid && num(compute().hp?.[rid]?.[p.id])) || num(p.sellPrice), b = type === 'sale' ? bestPromo(p.id, base, rid ? 'resellers' : 'pos', t.form?.elements.date?.value || today()) : null; pr.value = b ? b.price : base; } }

@@ -1,19 +1,20 @@
 {
- "version": "2.26.5",
+ "version": "2.27.0",
  "date": "2026-12-10",
  "notes": [
-  "Flyers & adverts: choosing a perfume now changes the flyer"
+  "Town prices: Lusaka can sell cheaper than other towns",
+  "Commission is optional: none, a percentage or a fixed amount"
  ],
  "android": {
-  "file": "android-2.26.5.html",
-  "sig": "eHJJ4BjoDwfDEmugcL1p1Hipjc38PIKFtVq19sFUk05GJt7GfXwAB5R/FUwU/ZQrthLPxRJrV8HdL36AR/c2Gg==",
-  "size": 2774260,
+  "file": "android-2.27.0.html",
+  "sig": "W4JuEBCn74ABc0if3Wh4/vwxga44VNqEBfx7LKuQ1m0oXYy2Jq4tXNhKR8tyk2ZCSKLfBuwbMpPmnarU3EszIg==",
+  "size": 2785265,
   "minShell": "2.5.0"
  },
  "desktop": {
-  "file": "desktop-2.26.5.html",
-  "sig": "Z118eF0rfil+FFzHmzQJTGUugV7FJxq4pGgxAYCxKZsgIAwawfGf8Kl9tUW+F7MLzL2KhSs6v8+dll9czlocNA==",
-  "size": 2769248,
+  "file": "desktop-2.27.0.html",
+  "sig": "9Oa1Soe/4ML135xKSRyj0T3fH/XRp2TJxUIoZC6UI0jfmdnRGtAq3gCG+lumy65g1J6niSeB8UQjD0TJEHoZyw==",
+  "size": 2780253,
   "minShell": "2.5.0"
  },
  "apk": {
