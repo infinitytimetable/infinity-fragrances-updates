@@ -1,20 +1,19 @@
 {
- "version": "2.27.1",
+ "version": "2.27.2",
  "date": "2026-12-10",
  "notes": [
-  "Price lists and reports no longer run into the page footer or hide the last perfume",
-  "Long lists continue neatly on the next page"
+  "Perfume photos that are not square no longer look stretched in PDFs and pictures"
  ],
  "android": {
-  "file": "android-2.27.1.html",
-  "sig": "xpPODf+ovO5aYMBz4BzNb+HTEzlNN2rPEmr2ojR+TFesOtWpCr8JWA+luWy/mkTMFCOUBpUDJwH5aURttN5Hqw==",
-  "size": 2787201,
+  "file": "android-2.27.2.html",
+  "sig": "3LHNZQJf9j/zyoEsHQ9DjjmNJWF0KeQItljxU+DM/MG1wTC8aU+u/CcfwR/AcwF+++RNC32qqcomOJHFZvM84g==",
+  "size": 2789156,
   "minShell": "2.5.0"
  },
  "desktop": {
-  "file": "desktop-2.27.1.html",
-  "sig": "rtlc36xUBUf2uvg/fjnuiwa6WzRlSC06k8xNj9w7aNg2FFvs4jD9sM7a90hyGoGt66fZorlkV6OrbcWT3mi9Yg==",
-  "size": 2782189,
+  "file": "desktop-2.27.2.html",
+  "sig": "ZjNYORW56Q3w8Qz8VwBtUIjp9oRUdG8LAMrzA7B/kbNYNQPo91KFUKCTlfKPhNXzfP3D9zi0yL1fQWuBO30kjg==",
+  "size": 2784144,
   "minShell": "2.5.0"
  },
  "apk": {

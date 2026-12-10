@@ -2703,8 +2703,9 @@ function fixNumbers(o){
 }
 
 /* ======================= Version 2.0 ======================= */
-const APP_VERSION = '2.27.1';
+const APP_VERSION = '2.27.2';
 const CHANGELOG = [
+  ['2.27.2', '10 Dec 2026', ['Fixed: perfume photos that are not square were stretched in downloaded PDFs and pictures (price lists, order sheets, flyers). They now keep their true shape, exactly as they look on screen']],
   ['2.27.1', '10 Dec 2026', ['Fixed: a price list (and the reseller report and money report) with photos could run into the page footer, hide the last perfume and leave page 2 almost empty. Pages now measure real row heights, so every perfume shows and long lists continue neatly on the next page']],
   ['2.27.0', '10 Dec 2026', ['Town prices: Lusaka can now sell cheaper than other towns. Open Stock, Products, Town prices to set a Lusaka price, a 3+ price and a 6+ price for each perfume. One tap fills them from a reseller\'s own dispatch prices, for example Triza\'s', 'Every town can use the Lusaka list or the normal list (Automatic: Lusaka uses the Lusaka list). Resellers and shops follow their town', 'Dispatching stock to a reseller or shop fills in the price for their town, and the dispatch form tells you which list applies. The reseller app, shop apps, shop screens and the till use the same prices', 'The till at the main store follows your business address; change it in Town prices. Moving to another shop re-prices the cart', 'Flyers: a new "Prices for" choice (Normal or Lusaka) when Lusaka prices exist. The online shop asks customers "Where do you live?" and shows Lusaka prices to Lusaka customers', 'Commission is now optional: a reseller can have No commission, a percentage or a fixed amount. In a Lusaka-list town the choice you make is used exactly, with no minimum. Existing resellers are not changed']],
   ['2.26.5', '10 Dec 2026', ['Fixed: in Marketing > Flyers & adverts, ticking or choosing a perfume did nothing to the flyer. An old poster-maker rule was catching the tick before the flyer could change. Every design now updates as soon as you choose the perfumes']],
@@ -5700,7 +5701,7 @@ async function orvExport(fmt){
   try { if (!window.html2canvas) await loadScript(LIBS.h2c); } catch(e) { return toast(e.message, true); }
   const box = $('#orv-doc'); box.innerHTML = orvDoc().map(p => `<div class="docwrap">${ph ? p.split(PLACEHOLDER).join(ph) : p}</div>`).join('');
   const name = `order-${orvParty().replace(/\s+/g, '-')}-${today()}`;
-  try { const cvs = []; for (const d of box.querySelectorAll('.doc')) cvs.push(await window.html2canvas(d, {scale:EXPORT_SCALE, backgroundColor:'#ffffff', useCORS:true, logging:false}));
+  try { const cvs = []; for (const d of box.querySelectorAll('.doc')) cvs.push(await window.html2canvas(d, {scale:EXPORT_SCALE, backgroundColor:'#ffffff', useCORS:true, logging:false, onclone:h2cFitPhotos}));
     if (fmt === 'pdf') await saveFile(name + '.pdf', await pdfFromCanvases(cvs.map(c => ({canvas:c, w:794, h:1123})))); else for (let i = 0; i < cvs.length; i++) { const b = await new Promise(r => cvs[i].toBlob(r, 'image/png')); await saveFile(`${name}${cvs.length > 1 ? '-' + (i + 1) : ''}.png`, b); } }
   catch(e) { toast('Could not export: ' + (e.message || e), true); }
   box.innerHTML = '';
@@ -5836,11 +5837,28 @@ function loadScript(src){
     const sc = document.createElement('script'); sc.src = src; sc.onload = () => { sc.dataset.ok = 1; res(); }; sc.onerror = () => rej(Error('Could not load the export tool. Check your connection.')); document.head.appendChild(sc);
   });
 }
+/* html2canvas does not honour object-fit, so a photo that is not square gets stretched to fill its box in PDFs and PNGs.
+   On the copy it draws, shrink each picture's drawing area with padding to the shape the browser shows (object-fit: contain). */
+async function h2cFitPhotos(doc){
+  const win = doc.defaultView, imgs = [...doc.querySelectorAll('img')];
+  await Promise.all(imgs.map(im => im.complete && im.naturalWidth ? 0 : new Promise(r => { im.addEventListener('load', r, {once:true}); im.addEventListener('error', r, {once:true}); setTimeout(r, 1500); })));
+  imgs.forEach(im => { try {
+    const cs = win.getComputedStyle(im), fit = cs.objectFit; if (fit !== 'contain' && fit !== 'scale-down') return;
+    const nw = im.naturalWidth, nh = im.naturalHeight, f = n => parseFloat(n) || 0; if (!nw || !nh) return;
+    const bw = im.offsetWidth, bh = im.offsetHeight; if (!bw || !bh) return;
+    const pl = f(cs.paddingLeft), pr = f(cs.paddingRight), pt = f(cs.paddingTop), pb = f(cs.paddingBottom);
+    const iw = bw - f(cs.borderLeftWidth) - f(cs.borderRightWidth) - pl - pr, ih = bh - f(cs.borderTopWidth) - f(cs.borderBottomWidth) - pt - pb; if (iw <= 0 || ih <= 0) return;
+    let k = Math.min(iw / nw, ih / nh); if (fit === 'scale-down') k = Math.min(k, 1);
+    const dx = (iw - nw * k) / 2, dy = (ih - nh * k) / 2; if (dx < 0.5 && dy < 0.5) return;
+    im.style.boxSizing = 'border-box'; im.style.maxWidth = 'none'; im.style.maxHeight = 'none'; im.style.width = bw + 'px'; im.style.height = bh + 'px'; im.style.objectFit = 'fill';
+    im.style.padding = (pt + dy) + 'px ' + (pr + dx) + 'px ' + (pb + dy) + 'px ' + (pl + dx) + 'px';
+  } catch(e) {} });
+}
 async function snap(node, scale){
   if (!window.html2canvas) await loadScript(LIBS.h2c); try { await document.fonts?.ready; } catch(e) {}
   const host = document.createElement('div'); host.style.cssText = 'position:fixed;left:-30000px;top:0;';
   const c = node.cloneNode(true); c.style.transform = 'none'; c.style.position = 'static'; host.appendChild(c); document.body.appendChild(host);
-  try { return await window.html2canvas(c, {scale, backgroundColor:'#ffffff', useCORS:true, logging:false}); } finally { host.remove(); }
+  try { return await window.html2canvas(c, {scale, backgroundColor:'#ffffff', useCORS:true, logging:false, onclone:h2cFitPhotos}); } finally { host.remove(); }
 }
 async function exportPDF(nodes, filename){
   if (!nodes.length) return;
@@ -8322,7 +8340,7 @@ async function ssRecord(sc, opt, prog, abort){
     for (let i = 0; i < pl.els.length; i++) {
       if (abort.v) throw Error('Cancelled'); prog(`Preparing slide ${i + 1} of ${pl.els.length}`, i / pl.els.length);
       pl.go(i); void pl.els[i].offsetWidth; try { await document.fonts.ready; } catch(e) {} await new Promise(r => setTimeout(r, 450)); ssFlatten(pl.els[i]); await new Promise(r => setTimeout(r, 80));
-      caps.push(await window.html2canvas(pl.els[i], {scale:W / 1920, backgroundColor:null, width:1920, height:1080, windowWidth:1920, windowHeight:1080, useCORS:true, logging:false}));
+      caps.push(await window.html2canvas(pl.els[i], {scale:W / 1920, backgroundColor:null, width:1920, height:1080, windowWidth:1920, windowHeight:1080, useCORS:true, logging:false, onclone:h2cFitPhotos}));
     }
   } finally { pl.destroy(); host.remove(); }
   const out = document.createElement('canvas'); out.width = W; out.height = H; const cx = out.getContext('2d'), secs = data.slides.map(s => s.sec), total = secs.reduce((a, b) => a + b, 0), FADE = Math.min(1, ...secs.map(s => s * 0.3));
