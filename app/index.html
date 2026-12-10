@@ -2703,8 +2703,9 @@ function fixNumbers(o){
 }
 
 /* ======================= Version 2.0 ======================= */
-const APP_VERSION = '2.27.0';
+const APP_VERSION = '2.27.1';
 const CHANGELOG = [
+  ['2.27.1', '10 Dec 2026', ['Fixed: a price list (and the reseller report and money report) with photos could run into the page footer, hide the last perfume and leave page 2 almost empty. Pages now measure real row heights, so every perfume shows and long lists continue neatly on the next page']],
   ['2.27.0', '10 Dec 2026', ['Town prices: Lusaka can now sell cheaper than other towns. Open Stock, Products, Town prices to set a Lusaka price, a 3+ price and a 6+ price for each perfume. One tap fills them from a reseller\'s own dispatch prices, for example Triza\'s', 'Every town can use the Lusaka list or the normal list (Automatic: Lusaka uses the Lusaka list). Resellers and shops follow their town', 'Dispatching stock to a reseller or shop fills in the price for their town, and the dispatch form tells you which list applies. The reseller app, shop apps, shop screens and the till use the same prices', 'The till at the main store follows your business address; change it in Town prices. Moving to another shop re-prices the cart', 'Flyers: a new "Prices for" choice (Normal or Lusaka) when Lusaka prices exist. The online shop asks customers "Where do you live?" and shows Lusaka prices to Lusaka customers', 'Commission is now optional: a reseller can have No commission, a percentage or a fixed amount. In a Lusaka-list town the choice you make is used exactly, with no minimum. Existing resellers are not changed']],
   ['2.26.5', '10 Dec 2026', ['Fixed: in Marketing > Flyers & adverts, ticking or choosing a perfume did nothing to the flyer. An old poster-maker rule was catching the tick before the flyer could change. Every design now updates as soon as you choose the perfumes']],
   ['2.26.4', '10 Dec 2026', ['Flyers & adverts fixed: the Price list no longer cuts off the second column of prices, and long perfume names wrap instead of being clipped', 'The "Earn with Infinity" design no longer pushes the order button and tagline off the page on the Square and Printed flyer sizes', 'The Collection design shows each perfume photo properly on the Square and Printed flyer sizes instead of a thin strip']],
@@ -7621,23 +7622,36 @@ function reminderDue(){
 
 /* ---------- per-reseller summary report (paged A4) ---------- */
 function pagedDoc({title, firstTop, firstH, blocks}){
-  const PAGE = 1123, CAP = PAGE - 80, CONT_H = 120, ROW = 36, TITLE = 44, THEAD = 34;
+  const PAGE = 1123, CAP = PAGE - 80; let CONT_H = 120, ROW = 36, TITLE = 44, THEAD = 34;
+  // Measure real heights in a hidden copy of the page. Rows with a photo are about 48px, not 36px, and a page that is
+  // too full silently loses its last rows (the page clips them), so nothing here is a guess any more.
+  const tiny = 'data:image/gif;base64,R0lGODlhAQABAAAAACw=', probe = document.createElement('div');
+  probe.className = 'doc'; probe.style.cssText = 'position:absolute;left:-9999px;top:0;width:794px;height:auto;display:flow-root;visibility:hidden';
+  const hOf = html => { try { probe.innerHTML = html.replace(/src="data:[^"]*"/g, `src="${tiny}"`); return probe.getBoundingClientRect().height || 0; } catch (e) { return 0; } };
+  document.body.appendChild(probe);
   const contTop = `<div style="display:flex;align-items:center;gap:14px;padding:34px 44px 16px"><img src="${LOGO}" style="width:44px;height:44px" alt=""><div class="serif" style="font-size:22px">${esc(title)} <span style="font-family:Manrope,Arial,sans-serif;font-size:13px;color:#6e675c;font-weight:600">continued</span></div></div><div class="rule" style="margin:0 44px 10px"></div>`;
-  const pages = []; let cur = {html:firstTop, used:firstH};
+  const mFirst = hOf(firstTop), mCont = hOf(contTop); if (mCont > 0) CONT_H = Math.ceil(mCont) + 4;
+  const pages = []; let cur = {html:firstTop, used:mFirst > 0 ? Math.ceil(mFirst) + 4 : firstH};
   const newPage = () => { pages.push(cur.html); cur = {html:contTop, used:CONT_H}; };
+  const tbl = (b, inner) => `<div style="padding:0 44px"><table class="dn">${inner}</table></div>`;
   for (const b of blocks) {
-    if (b.html != null) { if (cur.used + b.h > CAP) newPage(); cur.html += b.html; cur.used += b.h; continue; }
+    if (b.html != null) { const mh = hOf(b.html), h = mh > 0 ? Math.ceil(mh) : b.h; if (cur.used + h > CAP) newPage(); cur.html += b.html; cur.used += h; continue; }
     let rows = b.rows.slice(), first = true;
     if (!rows.length) { const h = TITLE + 40; if (cur.used + h > CAP) newPage(); cur.html += `<div class="rh">${esc(b.title)}</div><div style="padding:0 44px;font-size:13px;color:#6e675c">${esc(b.empty || 'Nothing yet.')}</div>`; cur.used += h; continue; }
+    const mT = hOf(`<div class="rh">${esc(b.title)} continued</div>`), mH = hOf(tbl(b, `<thead>${b.head}</thead>`)), mF = b.foot ? hOf(tbl(b, `<tbody>${b.foot}</tbody>`)) : 0;
+    const titleH = mT > 0 ? Math.ceil(mT) + 2 : TITLE, headH = mH > 0 ? Math.ceil(mH) + 2 : THEAD, footH = b.foot ? (mF > 0 ? Math.ceil(mF) + 2 : ROW) : 0;
+    let hs = rows.map(r => { const m = hOf(tbl(b, `<tbody>${r}</tbody>`)); return m > 0 ? Math.ceil(m) : ROW; });
     while (rows.length) {
-      let n = Math.floor((CAP - cur.used - TITLE - THEAD - (b.foot ? ROW : 0)) / ROW);
-      if (n < 1) { newPage(); continue; }
-      const take = rows.splice(0, n), last = !rows.length;
+      const room = CAP - cur.used - titleH - headH - footH; let n = 0, acc = 0;
+      while (n < rows.length && acc + hs[n] <= room) { acc += hs[n]; n++; }
+      if (n < 1) { if (cur.used > CONT_H + 1) { newPage(); continue; } n = 1; acc = hs[0]; }   // a row taller than a whole page still goes on a page of its own
+      const take = rows.splice(0, n); hs.splice(0, n); const last = !rows.length;
       cur.html += `<div class="rh">${esc(b.title)}${first ? '' : ' <span style="font-weight:600;color:#8a8170;letter-spacing:0;text-transform:none">continued</span>'}</div><div style="padding:0 44px"><table class="dn"><thead>${b.head}</thead><tbody>${take.join('')}${last && b.foot ? b.foot : ''}</tbody></table></div>`;
-      cur.used += TITLE + THEAD + take.length * ROW + (last && b.foot ? ROW : 0); first = false;
+      cur.used += titleH + headH + acc + (last ? footH : 0); first = false;
       if (rows.length) newPage();
     }
   }
+  probe.remove();
   pages.push(cur.html);
   const N = pages.length, foot = i => `<div style="position:absolute;left:44px;right:44px;bottom:26px;display:flex;justify-content:space-between;font-size:11px;color:#8a8170"><span>${[S.settings.businessName, bizPhone(), bizEmail(), bizAddress()].filter(Boolean).map(esc).join(' · ')}</span><span>${N > 1 ? `Page ${i + 1} of ${N}` : ''}</span></div>`;
   return pages.map((h, i) => `<div class="doc" data-w="794" data-h="1123" style="width:794px;height:1123px;position:relative">${h}${foot(i)}</div>`);

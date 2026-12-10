@@ -1,20 +1,20 @@
 {
- "version": "2.27.0",
+ "version": "2.27.1",
  "date": "2026-12-10",
  "notes": [
-  "Town prices: Lusaka can sell cheaper than other towns",
-  "Commission is optional: none, a percentage or a fixed amount"
+  "Price lists and reports no longer run into the page footer or hide the last perfume",
+  "Long lists continue neatly on the next page"
  ],
  "android": {
-  "file": "android-2.27.0.html",
-  "sig": "W4JuEBCn74ABc0if3Wh4/vwxga44VNqEBfx7LKuQ1m0oXYy2Jq4tXNhKR8tyk2ZCSKLfBuwbMpPmnarU3EszIg==",
-  "size": 2785265,
+  "file": "android-2.27.1.html",
+  "sig": "xpPODf+ovO5aYMBz4BzNb+HTEzlNN2rPEmr2ojR+TFesOtWpCr8JWA+luWy/mkTMFCOUBpUDJwH5aURttN5Hqw==",
+  "size": 2787201,
   "minShell": "2.5.0"
  },
  "desktop": {
-  "file": "desktop-2.27.0.html",
-  "sig": "9Oa1Soe/4ML135xKSRyj0T3fH/XRp2TJxUIoZC6UI0jfmdnRGtAq3gCG+lumy65g1J6niSeB8UQjD0TJEHoZyw==",
-  "size": 2780253,
+  "file": "desktop-2.27.1.html",
+  "sig": "rtlc36xUBUf2uvg/fjnuiwa6WzRlSC06k8xNj9w7aNg2FFvs4jD9sM7a90hyGoGt66fZorlkV6OrbcWT3mi9Yg==",
+  "size": 2782189,
   "minShell": "2.5.0"
  },
  "apk": {
