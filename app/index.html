@@ -1564,7 +1564,7 @@ function compute(){
     if (m.kind === 'transfer') { SL(m.from, p, -q); SL(m.to, p, q); continue; }
     if (['purchase', 'return', 'adjust'].includes(m.kind)) SL(m.loc, p, q); else if (m.kind === 'issue' || (m.kind === 'sale' && !m.resellerId)) SL(m.loc, p, -q);
     if (m.kind === 'purchase') { store[p] += q; G(p).purchased += q; if (m.paidVia === 'credit') suppliers[m.supplier || 'Unnamed supplier'] = (suppliers[m.supplier || 'Unnamed supplier'] || 0) + q * num(m.unitCost); }
-    else if (m.kind === 'issue') { store[p] -= q; H(m.resellerId, p, q); G(p).issued += q; if (num(m.unitPrice)) { hp[m.resellerId] = hp[m.resellerId] || {}; hp[m.resellerId][p] = num(m.unitPrice); } hr[m.resellerId] = hr[m.resellerId] || {}; hr[m.resellerId][p] = m.commRule || ''; }
+    else if (m.kind === 'issue') { store[p] -= q; H(m.resellerId, p, q); G(p).issued += q; const up = num(m.unitPrice) || num(((S.dispatches[m.dispatchId] || {}).lines || []).find(l => l.productId === p && num(l.unitPrice) > 0)?.unitPrice); if (up) { hp[m.resellerId] = hp[m.resellerId] || {}; hp[m.resellerId][p] = up; } hr[m.resellerId] = hr[m.resellerId] || {}; hr[m.resellerId][p] = m.commRule || ''; }
     else if (m.kind === 'return') { store[p] += q; H(m.resellerId, p, -q); G(p).returned += q; }
     else if (m.kind === 'adjust') { store[p] += q; G(p).adjusted += q; }
     else if (m.kind === 'sale') {
@@ -2703,8 +2703,9 @@ function fixNumbers(o){
 }
 
 /* ======================= Version 2.0 ======================= */
-const APP_VERSION = '2.27.2';
+const APP_VERSION = '2.27.3';
 const CHANGELOG = [
+  ['2.27.3', '11 Dec 2026', ['Fixed: stock already sent to a reseller keeps the price on its delivery note. Before, if a dispatch had no price saved on the line, changing the perfume\'s own price changed what the reseller\'s price list and sales showed (for example Noble Blush showed K100 for Idah instead of the K150 on her delivery note)']],
   ['2.27.2', '10 Dec 2026', ['Fixed: perfume photos that are not square were stretched in downloaded PDFs and pictures (price lists, order sheets, flyers). They now keep their true shape, exactly as they look on screen']],
   ['2.27.1', '10 Dec 2026', ['Fixed: a price list (and the reseller report and money report) with photos could run into the page footer, hide the last perfume and leave page 2 almost empty. Pages now measure real row heights, so every perfume shows and long lists continue neatly on the next page']],
   ['2.27.0', '10 Dec 2026', ['Town prices: Lusaka can now sell cheaper than other towns. Open Stock, Products, Town prices to set a Lusaka price, a 3+ price and a 6+ price for each perfume. One tap fills them from a reseller\'s own dispatch prices, for example Triza\'s', 'Every town can use the Lusaka list or the normal list (Automatic: Lusaka uses the Lusaka list). Resellers and shops follow their town', 'Dispatching stock to a reseller or shop fills in the price for their town, and the dispatch form tells you which list applies. The reseller app, shop apps, shop screens and the till use the same prices', 'The till at the main store follows your business address; change it in Town prices. Moving to another shop re-prices the cart', 'Flyers: a new "Prices for" choice (Normal or Lusaka) when Lusaka prices exist. The online shop asks customers "Where do you live?" and shows Lusaka prices to Lusaka customers', 'Commission is now optional: a reseller can have No commission, a percentage or a fixed amount. In a Lusaka-list town the choice you make is used exactly, with no minimum. Existing resellers are not changed']],

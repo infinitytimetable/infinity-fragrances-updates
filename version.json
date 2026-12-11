@@ -1,19 +1,19 @@
 {
- "version": "2.27.2",
- "date": "2026-12-10",
+ "version": "2.27.3",
+ "date": "2026-12-11",
  "notes": [
-  "Perfume photos that are not square no longer look stretched in PDFs and pictures"
+  "Reseller stock keeps the price on its delivery note, even if the perfume's own price is changed later"
  ],
  "android": {
-  "file": "android-2.27.2.html",
-  "sig": "3LHNZQJf9j/zyoEsHQ9DjjmNJWF0KeQItljxU+DM/MG1wTC8aU+u/CcfwR/AcwF+++RNC32qqcomOJHFZvM84g==",
-  "size": 2789156,
+  "file": "android-2.27.3.html",
+  "sig": "kYMIa6320WXmmj+/UtxzzDppB6gOz3V+/CCWgHfGp9aoKJuvGYcJMxRyWPoupk0MQkhabUojAndxjPrb+hitQA==",
+  "size": 2789623,
   "minShell": "2.5.0"
  },
  "desktop": {
-  "file": "desktop-2.27.2.html",
-  "sig": "ZjNYORW56Q3w8Qz8VwBtUIjp9oRUdG8LAMrzA7B/kbNYNQPo91KFUKCTlfKPhNXzfP3D9zi0yL1fQWuBO30kjg==",
-  "size": 2784144,
+  "file": "desktop-2.27.3.html",
+  "sig": "uTIewCc34hshRnZqjoVdOa5UqaU1xgrXMOQAkJq97v1x7VxGOcPABuyZOtlcJMix1hwOfbjEY1wLBSCBiP1JaQ==",
+  "size": 2784611,
   "minShell": "2.5.0"
  },
  "apk": {
