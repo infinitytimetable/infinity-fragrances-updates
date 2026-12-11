@@ -1,19 +1,19 @@
 {
- "version": "2.27.3",
+ "version": "2.27.4",
  "date": "2026-12-11",
  "notes": [
-  "Reseller stock keeps the price on its delivery note, even if the perfume's own price is changed later"
+  "New: reseller sent money but no list? In Settle, type the money and tap \"No list? Pick the bottles from this money\". The hub picks the oldest stock that the money covers after her commission, and you choose what to do with any leftover before saving"
  ],
  "android": {
-  "file": "android-2.27.3.html",
-  "sig": "kYMIa6320WXmmj+/UtxzzDppB6gOz3V+/CCWgHfGp9aoKJuvGYcJMxRyWPoupk0MQkhabUojAndxjPrb+hitQA==",
-  "size": 2789623,
+  "file": "android-2.27.4.html",
+  "sig": "YYfcjbDbL/O3R0Pl1KsOqymxhk7M/YQfl7cPBG9xLOh8j6kYOafTr1l7Zqmvviu2hxxiyqWKb4EPZqI7ntGf3g==",
+  "size": 2794028,
   "minShell": "2.5.0"
  },
  "desktop": {
-  "file": "desktop-2.27.3.html",
-  "sig": "uTIewCc34hshRnZqjoVdOa5UqaU1xgrXMOQAkJq97v1x7VxGOcPABuyZOtlcJMix1hwOfbjEY1wLBSCBiP1JaQ==",
-  "size": 2784611,
+  "file": "desktop-2.27.4.html",
+  "sig": "epuPm0G/e8yfqF5zeDCyFta6PO4it7EZZN/MigrpKu/siA5BH4Kl2MmDYLmFiX4HssY9nNpxt5/VT1ADcxhaZg==",
+  "size": 2789016,
   "minShell": "2.5.0"
  },
  "apk": {

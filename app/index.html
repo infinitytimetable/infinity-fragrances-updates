@@ -2703,8 +2703,9 @@ function fixNumbers(o){
 }
 
 /* ======================= Version 2.0 ======================= */
-const APP_VERSION = '2.27.3';
+const APP_VERSION = '2.27.4';
 const CHANGELOG = [
+  ['2.27.4', '11 Dec 2026', ['New: reseller sent money but no list? Tap Settle, type the money, then tap "No list? Pick the bottles from this money". The hub takes the oldest stock first, works out how many bottles that money covers after her commission, and fills them in for you. Any small leftover you choose: keep it as part-payment, or count the next bottle as sold with her still owing the rest. You check everything before saving']],
   ['2.27.3', '11 Dec 2026', ['Fixed: stock already sent to a reseller keeps the price on its delivery note. Before, if a dispatch had no price saved on the line, changing the perfume\'s own price changed what the reseller\'s price list and sales showed (for example Noble Blush showed K100 for Idah instead of the K150 on her delivery note)']],
   ['2.27.2', '10 Dec 2026', ['Fixed: perfume photos that are not square were stretched in downloaded PDFs and pictures (price lists, order sheets, flyers). They now keep their true shape, exactly as they look on screen']],
   ['2.27.1', '10 Dec 2026', ['Fixed: a price list (and the reseller report and money report) with photos could run into the page footer, hide the last perfume and leave page 2 almost empty. Pages now measure real row heights, so every perfume shows and long lists continue neatly on the next page']],
@@ -6431,7 +6432,7 @@ PAGES.settlement = C => {
         <td><div class="actions">${btn('Settle', 'settleDay', {id:r.id}, 'sm pri')}${btn('Link', 'rlLink', {id:r.id}, 'sm')}${btn('Price list', 'priceList', {id:r.id}, 'sm ghost')}</div></td></tr>`).join('')}</tbody></table></div></div>` : empty('Add resellers first.'))
     + `<div class="card"><h2>How settlement works</h2><ol class="small" style="padding-left:18px;margin:0">
         <li>Ask the reseller how many of each perfume they sold (or count what is left).</li><li>Tap <b>Settle</b> and enter the bottles sold. The hub shows their commission and what they must pay.</li>
-        <li>Enter the money they paid and how (cash, mobile money or bank). Their commission is kept automatically.</li><li>Send them the summary on WhatsApp.</li></ol></div>`;
+        <li>Enter the money they paid and how (cash, mobile money or bank). Their commission is kept automatically.</li><li>Send them the summary on WhatsApp.</li></ol><p class="small mut" style="margin:8px 0 0">Reseller sent money with no list? Tap <b>Settle</b>, type the money, then tap <b>No list? Pick the bottles from this money</b>. The hub chooses the oldest stock and you check it before saving.</p></div>`;
 };
 function settleDayForm(rid, pre){
   const r = S.resellers[rid]; if (!r) return; const C = compute(), h = heldOf(rid, C), a = C.acc[rid] || {net:0, owed:0, due:0};
@@ -6440,7 +6441,8 @@ function settleDayForm(rid, pre){
       ${h.map(([p, v]) => `<tr><td>${esc(pName(p))}</td><td class="n">${v}</td><td class="n">${money(resPrice(rid, p, C))}</td><td class="n"><input type="number" class="sd-q" name="sold_${p}" data-pid="${p}" min="0" max="${v}" step="1" value="${pre?.sold?.[p] ? Math.min(pre.sold[p], v) : ''}" placeholder="0" style="width:70px;text-align:right"></td><td class="n" id="sd-l-${p}">—</td></tr>`).join('')}
       </tbody></table></div><div class="actions" style="margin:6px 0 10px">${btn('All sold', 'sdAll', {}, 'sm ghost')}${btn('None sold', 'sdNone', {}, 'sm ghost')}</div>` : '<p class="hint">They are not holding any bottles.</p>'}
     <div class="card" style="margin:0 0 10px;padding:12px 14px" id="sd-sum"></div>
-    <div class="grid2"><label for="f-samt">Money they paid now<input id="f-samt" name="amount" type="number" min="0" step="0.01" ${pre ? `data-touched="1" value="${esc(pre.amount)}"` : ''}></label><label for="f-sref">Reference<input id="f-sref" name="ref" placeholder="e.g. MoMo ref" value="${esc(pre?.ref || '')}"></label></div>`,
+    <div class="grid2"><label for="f-samt">Money they paid now<input id="f-samt" name="amount" type="number" min="0" step="0.01" ${pre ? `data-touched="1" value="${esc(pre.amount)}"` : ''}></label><label for="f-sref">Reference<input id="f-sref" name="ref" placeholder="e.g. MoMo ref" value="${esc(pre?.ref || '')}"></label></div>
+    ${h.length ? `<div class="actions" style="margin-top:8px">${btn('No list? Pick the bottles from this money', 'sdAuto', {}, 'sm')}</div><div id="sd-auto" class="hint" style="margin-top:6px"></div>` : ''}`,
   async d => {
     const C2 = compute(), h2 = C2.held[rid] || {}, lines = [];
     for (const [k, v] of Object.entries(d)) if (k.startsWith('sold_') && num(v) > 0) { const p = k.slice(5), q = Math.round(num(v)); if (q > (h2[p] || 0)) throw Error(`${r.name} holds only ${h2[p] || 0} × ${pName(p)}.`); lines.push({p, q}); }
@@ -6453,6 +6455,41 @@ function settleDayForm(rid, pre){
     toast(`Settlement saved for ${r.name}`); setTimeout(() => settleDone(rid, lines, amt, kept, d.date), 60);
   }, {label:'Save settlement', wide:true});
   SETTLE_RID = rid; const f = $('#m-form'); f.addEventListener('input', e => { if (e.target.name === 'amount') e.target.dataset.touched = 1; settleCalc(); }); settleCalc();
+}
+/* Money with no list: the reseller only sent an amount. Work out how many bottles it covers (after her commission),
+   taking the oldest stock first, and fill the sold boxes so the normal settlement (commission, balance, payment) does the rest. */
+let SD_AUTO = null;
+function fifoUnits(rid){
+  const lots = {}; let seq = 0;
+  for (const m of Object.values(S.moves).filter(x => x.resellerId === rid).sort(byDate)) {
+    const p = m.productId, q = Math.round(num(m.qty)), L = lots[p] || (lots[p] = []);
+    if (m.kind === 'issue') L.push({date:m.date || '', seq:seq++, q});
+    else if (m.kind === 'return' || m.kind === 'sale') { let n = q; while (n > 0 && L.length) { const t = Math.min(n, L[0].q); L[0].q -= t; n -= t; if (!L[0].q) L.shift(); } }
+  }
+  const units = []; for (const [p, L] of Object.entries(lots)) for (const l of L) for (let i = 0; i < l.q; i++) units.push({pid:p, date:l.date, seq:l.seq});
+  return units.sort((a, b) => a.date.localeCompare(b.date) || a.seq - b.seq);
+}
+function autoPick(rid, amount){
+  const r = S.resellers[rid], C = compute(), hr = C.hr?.[rid] || {}, held = C.held[rid] || {}, cnt = {};
+  const units = fifoUnits(rid).filter(u => { cnt[u.pid] = (cnt[u.pid] || 0) + 1; return cnt[u.pid] <= (held[u.pid] || 0); });
+  const picks = {}; let cum = 0, n = 0, next = null;
+  for (const u of units) {
+    const price = resPrice(rid, u.pid, C); if (!(price > 0)) continue;
+    const net = r2(price - (commFor(rid, 1, price, hr[u.pid]).find(c => c.level === 0)?.amount || 0)); if (!(net > 0)) continue;
+    if (cum + net <= amount + 0.009) { cum = r2(cum + net); picks[u.pid] = (picks[u.pid] || 0) + 1; n++; } else { next = {pid:u.pid, price, net}; break; }
+  }
+  return {picks, n, used:cum, left:r2(amount - cum), next};
+}
+function sdAutoNote(extra){
+  const box = $('#sd-auto'), R = SD_AUTO; if (!box || !R) return;
+  const list = Object.entries(R.picks).map(([p, q]) => `${esc(pName(p))} × ${q}`).join(', ');
+  let h = R.n ? `Picked <b>${R.n} bottle${R.n === 1 ? '' : 's'}</b>, oldest stock first: ${list}. They cover ${money(R.used)} after commission.` : 'That money is less than one bottle after commission, so no bottle was picked.';
+  if (extra) h += ' ' + extra;
+  else if (R.left > 0.009) {
+    h += ` <b>${money(R.left)}</b> is left over. Choose what to do with it:`;
+    h += `<div class="actions" style="margin-top:6px">${btn('Keep ' + money(R.left) + ' as part-payment', 'sdKeep', {}, 'sm')}${R.next ? btn(`Count ${pName(R.next.pid)} (${money(R.next.price)}) as sold too`, 'sdMore', {}, 'sm') : ''}</div>`;
+  }
+  box.innerHTML = h;
 }
 function settleCalc(){
   const f = $('#m-form'), box = $('#sd-sum'); if (!f || !box) return;
@@ -7994,6 +8031,11 @@ const ACT = {
   licShow: async () => { const c = await DESK.getConfig(); modal('Licence', c.licence ? `<p>Licensed to <b>${esc(c.licence.name)}</b>.</p><p class="small mut">Key ${esc(c.licence.key)}</p>` : `<p>Free trial: ${LIC.left} day${LIC.left === 1 ? '' : 's'} left.</p>${btn('Enter licence key', 'licEnter', {}, 'pri')}`, null, {nofocus:true}); },
   licEnter: () => { UI.licSeen = false; LIC = {...LIC, trial:true}; closeModal(); render(true); },
   settleDay: d => settleDayForm(d.id), priceList: d => showPriceList(d.id),
+  sdAuto: () => { const f = $('#m-form'); if (!f || !f.elements.amount) return; const amt = num(f.elements.amount.value); if (amt <= 0) return toast('Type the money they sent first.', true);
+    SD_AUTO = autoPick(SETTLE_RID, amt); f.querySelectorAll('.sd-q').forEach(i => { i.value = SD_AUTO.picks[i.dataset.pid] || ''; }); f.elements.amount.dataset.touched = 1; settleCalc(); sdAutoNote(); },
+  sdKeep: () => { if (SD_AUTO) sdAutoNote(`The ${money(SD_AUTO.left)} stays on ${rName(SETTLE_RID)}'s account as a part-payment towards her next bottle.`); },
+  sdMore: () => { const R = SD_AUTO, f = $('#m-form'); if (!R?.next || !f) return; const i = f.querySelector(`.sd-q[data-pid="${R.next.pid}"]`); if (!i) return; i.value = Math.min(num(i.max), Math.round(num(i.value)) + 1); settleCalc();
+    sdAutoNote(`${pName(R.next.pid)} counted as sold too. ${rName(SETTLE_RID)} still owes ${money(Math.max(0, R.next.net - R.left))} for it.`); },
   sdAll: () => { document.querySelectorAll('#m-form .sd-q').forEach(i => i.value = i.max); settleCalc(); }, sdNone: () => { document.querySelectorAll('#m-form .sd-q').forEach(i => i.value = ''); settleCalc(); },
   custNew: d => custForm(d.name ? {name:d.name} : {}), custEdit: d => custForm(S.customers[d.id]),
   custDel: d => { const c = S.customers[d.id]; if (c) confirmBox(`Delete ${esc(c.name)} from your customers? Their past sales stay in the Sales book.`, async () => { await del('customers', d.id); toast('Customer deleted'); }, 'Delete'); },
