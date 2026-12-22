@@ -1,20 +1,20 @@
 {
- "version": "2.29.0",
+ "version": "2.30.0",
  "date": "2026-12-22",
  "notes": [
-  "New: Compliance tab with links to PACRA, ZRA, NAPSA, NHIMA, WCFCB, the council, ZABS, CCPC and ZDA",
-  "Save your licences and certificates with dates and a photo or PDF; due-date alerts on the dashboard"
+  "New: Google Drive backup. Saves an encrypted copy of your records to your own Google Drive and checks Drive for newer copies when you open the app or change device",
+  "Set it up in Settings & backup"
  ],
  "android": {
-  "file": "android-2.29.0.html",
-  "sig": "/gUIw/WEbmsTbo8u7TrHJ+NfHjG/q1oPtWsuCWab8pgBXrPe0MhQuFerE1Ol1fm+YiUEyQ0+1ZbNKt3KPC5QdA==",
-  "size": 2826075,
+  "file": "android-2.30.0.html",
+  "sig": "wAh+gmAoZ4BvxR6N5LVq+CYxrApFMgsIjicdWaUK8D347GU503yOjk/7Hufh1N5CNnMYU8pGLR7qR/8cUPk/aA==",
+  "size": 2845350,
   "minShell": "2.5.0"
  },
  "desktop": {
-  "file": "desktop-2.29.0.html",
-  "sig": "XT2nHOCAzXzKSsfAOal0RCWcb62tMJ01iBa4Q29cMlxRBmVAqqney3gVfM8o3CbDjhdlRUelMiyekpx6F+A1Ew==",
-  "size": 2821063,
+  "file": "desktop-2.30.0.html",
+  "sig": "2siccALJwyqc/zqO9dUovs65ssUFjBMbg1UMxI+4DKL50dls8LCTNpS7BsteRTM0YZqy9l1zXgJC7MPkKXjS5w==",
+  "size": 2840338,
   "minShell": "2.5.0"
  },
  "apk": {

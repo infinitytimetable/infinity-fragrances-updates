@@ -174,6 +174,7 @@ form legend{font-size:12.5px;font-weight:700;color:var(--muted);padding:0 4px}
 .thumb img{width:100%;height:100%;object-fit:contain}
 .tp-in{width:84px;text-align:right}
 .pf-photo{display:flex;gap:14px;align-items:center;margin:0 0 14px}.pf-ph{width:92px;height:120px;border:1px dashed var(--line);border-radius:10px;background:#fff;display:grid;place-items:center;overflow:hidden;font-size:11px;color:#8a8170;text-align:center;flex:none;padding:4px}.pf-ph img{width:100%;height:100%;object-fit:contain}.pf-pb{flex:1;min-width:0}.pf-pb .small{margin-top:8px}.pf-pb .small.bad{color:#b42318}
+.cmp-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:12px}.cmp-ag{border:1px solid var(--line);border-radius:12px;padding:12px;background:var(--surface);display:flex;flex-direction:column;gap:6px}.cmp-ag h3{margin:0;font-size:15px}.cmp-ag .actions{margin-top:auto}.cmp-it{flex-wrap:wrap;gap:8px 12px;align-items:flex-start}.cmp-it>div:first-child{flex:1 1 230px;min-width:0}.cmp-file{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin:6px 0}
 .pf-file{position:absolute;width:1px;height:1px;opacity:0;overflow:hidden;pointer-events:none}.pf-pick{display:inline-flex;cursor:pointer}
 .tool{display:grid;grid-template-columns:330px minmax(0,1fr);gap:18px;align-items:start}
 @media (max-width:980px){.tool{grid-template-columns:1fr}}
@@ -1245,8 +1246,8 @@ const DEFAULT_SETTINGS = {
   defaultCommType:'fixed', defaultCommValue:20, tierMin:200, tierFixed:20, tierPct:10, settlementDay:10, courier:'Platinum', tagline:'Smell good. Live infinitely.', lowStock:5,
   opening:{cash:0, momo:0, bank:0}, openingDate:''
 };
-const COLS = ['towns','resellers','products','moves','cash','dispatches','images','receipts','promos','customers','invoices','suppliers','payslips','cashups','logs','positions','staff','spay'];
-const S = {towns:{}, resellers:{}, products:{}, moves:{}, cash:{}, dispatches:{}, images:{}, receipts:{}, promos:{}, customers:{}, invoices:{}, suppliers:{}, payslips:{}, cashups:{}, logs:{}, positions:{}, staff:{}, spay:{}, settings:{...DEFAULT_SETTINGS}};
+const COLS = ['towns','resellers','products','moves','cash','dispatches','images','receipts','promos','customers','invoices','suppliers','payslips','cashups','logs','positions','staff','spay','compliance','cfiles'];
+const S = {towns:{}, resellers:{}, products:{}, moves:{}, cash:{}, dispatches:{}, images:{}, receipts:{}, promos:{}, customers:{}, invoices:{}, suppliers:{}, payslips:{}, cashups:{}, logs:{}, positions:{}, staff:{}, spay:{}, compliance:{}, cfiles:{}, settings:{...DEFAULT_SETTINGS}};
 let DB = null, MODE = 'connecting', DL = null;
 const loaded = {};
 const UI = {month: thisMonth(), town:'', status:'active', q:'', year: String(new Date().getFullYear())};
@@ -1627,7 +1628,7 @@ function monthStats(m){
 
 /* ---------- render ---------- */
 const PAGES = {};
-const ROUTES = ['dashboard','messages','approvals','contacts','feedback','hiring','staff','ratings','riders','links','shopsales','shopstock','shopstaff','shopcust','shopbuild','ideas','resapps','empagree','payroll','logins','access','updates','help','pos','orders','customers','portal','invoices','suppliers','broadcast','activity','settlement','leaderboard','team','planner','profit','reminders','agreements','resellers','commissions','payslips','debtors','products','stocktake','shops','stock','purchases','dispatch','sales','cashbook','expenses','promos','catalogue','adverts','shopscreen','studio','prospects','monthreport','reports','setup','company'];
+const ROUTES = ['dashboard','messages','approvals','contacts','feedback','hiring','staff','ratings','riders','links','shopsales','shopstock','shopstaff','shopcust','shopbuild','ideas','resapps','empagree','payroll','logins','access','updates','help','pos','orders','customers','portal','invoices','suppliers','broadcast','activity','settlement','leaderboard','team','planner','profit','reminders','agreements','resellers','commissions','payslips','debtors','products','stocktake','slowstock','compliance','shops','stock','purchases','dispatch','sales','cashbook','expenses','promos','catalogue','adverts','shopscreen','studio','prospects','monthreport','reports','setup','company'];
 function route(){ const h = location.hash.slice(1); return ROUTES.includes(h) ? h : 'dashboard'; }
 const GROUPS = [
   {label:'Dashboard', tabs:[['dashboard','Dashboard'],['approvals','Approvals'],['feedback','Suggestions'],['contacts','Contacts']]},
@@ -1637,9 +1638,10 @@ const GROUPS = [
   {label:'Shops', tabs:[['shops','Shops'],['shopbuild','Shop builder'],['shopsales','Sales & cash-ups'],['shopstock','Stock in shops'],['shopstaff','Shop staff'],['shopcust','Shop customers'],['ideas','Business ideas']]},
   {label:'Stock', tabs:[['products','Products'],['stock','Stock register']]},
   {label:'Operations', tabs:[['dispatch','Dispatch & delivery'],['stocktake','Stock-take'],['planner','Reorder planner'],['purchases','Purchases'],['suppliers','Suppliers']]},
-  {label:'Resellers', tabs:[['resellers','Towns & resellers'],['portal','Requests & logins'],['resapps','Applications'],['settlement','Settlement day'],['reminders','Reminders'],['team','Recruits & bonuses'],['leaderboard','Leaderboard'],['agreements','Reseller agreements']]},
+  {label:'Resellers', tabs:[['resellers','Towns & resellers'],['portal','Requests & logins'],['resapps','Applications'],['settlement','Settlement day'],['reminders','Reminders'],['team','Recruits & bonuses'],['leaderboard','Leaderboard'],['slowstock','Slow stock'],['agreements','Reseller agreements']]},
   {label:'Human Resources', tabs:[['hiring','Careers & applications'],['staff','Staff'],['empagree','Employee agreements']]},
   {label:'Finance', parts:[['Money', [['cashbook','Cash book'],['expenses','Expenses'],['invoices','Invoices & quotes'],['debtors','Money owed']]], ['Pay', [['payroll','Payroll'],['commissions','Reseller commissions'],['payslips','Reseller payslips']]], ['Reports & tax', [['monthreport','Monthly report'],['reports','Profit & reports'],['profit','Profit by perfume'],['company','Company profile & tax']]]]},
+  {label:'Compliance', tabs:[['compliance','Compliance']]},
   {label:'Marketing', tabs:[['promos','Promotions'],['adverts','Flyers & adverts'],['shopscreen','Shop screen'],['broadcast','WhatsApp broadcast'],['studio','Photo studio'],['prospects','Prospects & advice']]},
   {label:'Users & Access', tabs:[['logins','All logins'],['access','Access by position'],['activity','Activity log']]},
   {label:'Settings', tabs:[['setup','Settings & backup'],['updates','App updates'],['help','Help']]}
@@ -1677,7 +1679,7 @@ function render(force){
   const ae = document.activeElement, fid = ae && ae.id && $('#main').contains(ae) ? ae.id : null;
   const sel = fid && 'selectionStart' in ae ? [ae.selectionStart, ae.selectionEnd] : null;
   const C = compute();
-  let html = `<div class="mobile-brand"><img src="${LOGO}" alt="">Infinity Fragrances</div><div class="banner" id="banner">${esc(UI.banner || '')}</div>`;
+  let html = `<div class="mobile-brand"><img src="${LOGO}" alt="">Infinity Fragrances</div><div class="banner" id="banner">${esc(UI.banner || '')}</div>${driveBanner()}`;
   const ready = !(MODE === 'live' && !allLoaded());
   if (MODE === 'desktop' && !Object.keys(S.products).length && !Object.keys(S.resellers).length) html += `<div class="card" style="border-color:var(--gold)"><h2>Welcome to the ${DEV_LABEL} version</h2><p>Bring your records from the online hub: in the online hub open Settings &amp; backup and tap <b>Download offline copy</b>, then choose that file here.</p><div class="actions"><label class="btn pri" for="f-import" style="display:inline-block;color:var(--accent-ink)">Get records from online hub…<input id="f-import" type="file" accept=".html,.htm,.json" hidden></label>${btn('Start with an empty hub', 'deskFresh', {}, 'ghost')}</div></div>`;
   else if (MODE === 'desktop' && BASE && r !== 'pos' && !SYNC.on && !syncCfg().on) { const x = offlineChanges(); if (x.n) html += `<div class="card" style="display:flex;gap:12px;align-items:center;justify-content:space-between;flex-wrap:wrap;padding:10px 16px;border-color:var(--gold)"><span class="small"><b>${x.n} change${x.n === 1 ? '' : 's'}</b> on this ${DEV_NAME} not yet sent to the online hub.</span>${btn('Send changes', 'saveOffline', {}, 'sm')}</div>`; }
@@ -1699,7 +1701,7 @@ const monthFilter = () => `<label for="f-month">Month <input type="month" id="f-
 const empty = t => `<div class="empty">${t}</div>`;
 
 /* Dashboard */
-PAGES.dashboard = C => { return dashboardV1(C).replace('<!--GOALS-->', lowStockCard(C) + celebrateCard() + goalsCard()); };
+PAGES.dashboard = C => { return dashboardV1(C).replace('<!--GOALS-->', lowStockCard(C) + slowCard(C) + cmpComplianceCard() + celebrateCard() + goalsCard()); };
 const dashboardV1 = C => {
   const m = thisMonth(), s = monthStats(m), last = monthStats(addMonths(m, -1));
   const totalMoney = C.bal.cash + C.bal.momo + C.bal.bank;
@@ -2119,7 +2121,7 @@ PAGES.reports = C => {
 PAGES.setup = C => {
   if (APP_ROLE === 'manager') return mgrSetup();
   const st = S.settings, o = st.opening || {};
-  const counts = COLS.map(c => `${Object.keys(S[c]).length} ${c === 'moves' ? 'stock & sales entries' : c === 'cash' ? 'cash book entries' : c === 'images' ? 'product photos' : c}`).join(' · ');
+  const counts = COLS.map(c => `${Object.keys(S[c]).length} ${c === 'moves' ? 'stock & sales entries' : c === 'cash' ? 'cash book entries' : c === 'images' ? 'product photos' : c === 'cfiles' ? 'compliance files' : c}`).join(' · ');
   return head('Settings &amp; backup', 'Commission rules, opening balances and backups.')
     + `<div class="cols">
       <div class="card"><h2>Business ${btn('Edit', 'setBiz', {}, 'sm')}</h2><dl class="kv"><dt>Name</dt><dd>${esc(st.businessName)}</dd><dt>Owner</dt><dd>${esc(st.ownerName || '—')}</dd><dt>Phone</dt><dd>${esc(st.phone || '—')}</dd><dt>Email</dt><dd>${esc(st.email || '—')}</dd><dt>Address</dt><dd>${esc(st.address || 'Lusaka, Zambia')}</dd><dt>Currency</dt><dd>${esc(st.currency)}</dd><dt>Settlement day</dt><dd>${sDay()}th of every month</dd><dt>Courier</dt><dd>${esc(st.courier || '—')}</dd><dt>Tagline</dt><dd>${esc(st.tagline || '—')}</dd><dt>Low stock alert</dt><dd>${num(st.lowStock)} bottles (unless set per product)</dd></dl></div>
@@ -2271,10 +2273,10 @@ function resView(rid){
   const tree = (id, depth) => { const kids = children(id); if (!kids.length || depth > 6) return ''; return `<ul class="tree">${kids.map(k => `<li><button type="button" class="link" data-act="resView" data-id="${k.id}">${esc(k.name)}</button> <span class="small mut">${esc(tName(k.townId))} · level ${depth}${k.status === 'inactive' ? ' · inactive' : ''}</span>${tree(k.id, depth + 1)}</li>`).join('')}</ul>`; };
   const st = statement(rid);
   modal(r.name, `
-    <dl class="kv"><dt>Town</dt><dd>${esc(tName(r.townId))}</dd><dt>Phone</dt><dd>${esc(r.phone || '—')}</dd><dt>Commission</dt><dd>${commLabel(r)}</dd><dt>Recruited by</dt><dd>${r.recruiterId ? `<button type="button" class="link" data-act="resView" data-id="${r.recruiterId}">${esc(rName(r.recruiterId))}</button>` : 'You'}</dd><dt>Joined</dt><dd>${fmtDate(r.joinDate) || '—'}</dd>${r.notes ? `<dt>Notes</dt><dd>${esc(r.notes)}</dd>` : ''}</dl>
+    <dl class="kv"><dt>Town</dt><dd>${esc(tName(r.townId))}</dd><dt>Phone</dt><dd>${esc(r.phone || '—')}</dd><dt>Commission</dt><dd>${commLabel(r)}</dd><dt>Recruited by</dt><dd>${r.recruiterId ? `<button type="button" class="link" data-act="resView" data-id="${r.recruiterId}">${esc(rName(r.recruiterId))}</button>` : 'You'}</dd><dt>Joined</dt><dd>${fmtDate(r.joinDate) || '—'}</dd><dt>Stock check</dt><dd>${chkLabel(r)}</dd>${r.notes ? `<dt>Notes</dt><dd>${esc(r.notes)}</dd>` : ''}</dl>
     ${(() => { const e = expectedFor(rid, C); return `<div class="tiles" style="margin-top:14px">${tile('Value of stock held', money(e.value), int(e.bottles) + ' bottles at selling price')}${tile('Expected to receive', money(e.totalCash), 'after their commission of ' + money(e.own), true)}${tile('Expected profit', signed(e.profit), 'after cost and all commission')}</div>`; })()}
     <div class="tiles">${tile('Holding', int(h.reduce((t, [, v]) => t + v, 0)) + ' bottles')}${tile('Owes you', signed(a.owed))}${tile('Commission due', money(a.due))}${tile('Net', signed(a.net), a.net >= 0 ? 'they owe you' : 'you owe them', true)}</div>
-    <div class="actions" style="margin-bottom:16px">${btn('Settle', 'settleDay', {id:rid}, 'pri sm')}${btn('Price list', 'priceList', {id:rid}, 'sm')}${btn('Reseller link', 'rlLink', {id:rid}, 'sm')}${btn('Message', 'msgTo', {k:'res:' + rid}, 'sm')}${btn('Reseller page', 'resPage', {id:rid}, 'sm')}${btn('Record sales', 'saleRes', {id:rid}, 'sm')}${btn('Dispatch stock', 'issue', {id:rid}, 'sm')}${btn('Monthly settlement', 'settle', {id:rid}, 'sm')}${btn('Pay commission', 'payComm', {id:rid}, 'sm')}${btn('Return stock', 'returnStock', {id:rid}, 'sm')}${btn('Summary report', 'resReport', {id:rid}, 'sm')}${btn('Edit', 'resEdit', {id:rid}, 'sm ghost')}</div>
+    <div class="actions" style="margin-bottom:16px">${btn('Settle', 'settleDay', {id:rid}, 'pri sm')}${btn('Price list', 'priceList', {id:rid}, 'sm')}${btn('Reseller link', 'rlLink', {id:rid}, 'sm')}${btn('Message', 'msgTo', {k:'res:' + rid}, 'sm')}${btn('Reseller page', 'resPage', {id:rid}, 'sm')}${btn('Record sales', 'saleRes', {id:rid}, 'sm')}${btn('Dispatch stock', 'issue', {id:rid}, 'sm')}${btn('Monthly settlement', 'settle', {id:rid}, 'sm')}${btn('Pay commission', 'payComm', {id:rid}, 'sm')}${btn('Return stock', 'returnStock', {id:rid}, 'sm')}${r.phone ? `<a class="btn sm" href="${askCheckLink(r)}" target="_blank" rel="noopener">Ask for stock check</a>` : ''}${btn('Summary report', 'resReport', {id:rid}, 'sm')}${btn('Edit', 'resEdit', {id:rid}, 'sm ghost')}</div>
     <div class="cols"><div><h3 style="font-size:15px;margin-bottom:6px">Stock held</h3>${h.length ? `<ul class="list">${h.map(([p, v]) => `<li><span>${esc(pName(p))}</span><b>${v}</b></li>`).join('')}</ul>` : '<p class="mut small">None</p>'}</div>
     <div><h3 style="font-size:15px;margin-bottom:6px">Their team</h3>${tree(rid, 1) || '<p class="mut small">Has not recruited anyone yet.</p>'}</div></div>
     <h3 style="font-size:15px;margin:16px 0 6px">Statement</h3>
@@ -2714,8 +2716,11 @@ function fixNumbers(o){
 }
 
 /* ======================= Version 2.0 ======================= */
-const APP_VERSION = '2.27.4';
+const APP_VERSION = '2.30.0';
 const CHANGELOG = [
+  ['2.30.0', '22 Dec 2026', ['New: Google Drive backup. The hub saves an encrypted copy of all your records to your own Google Drive (about every 2 hours when something changed) and checks Drive each time you open it. On a new phone or computer it offers to load the latest copy. Set it up in Settings & backup', 'Copies are encrypted on your device with your secret code before they leave it. The 6 newest copies and one per day for 30 days are kept']],
+  ['2.29.0', '22 Dec 2026', ['New: Compliance tab with links to PACRA, ZRA, NAPSA, NHIMA, WCFCB, the council, ZABS, CCPC and ZDA, each with what it is for', 'Save your licences and certificates with their number, dates and a photo or PDF. The page shows what is overdue or due in 30 days, and the dashboard shows a card when something needs attention', 'A checklist of common documents, your PACRA and TPIN numbers from the Company profile, and your own links (for example a Google Drive folder). Owner only by default']],
+  ['2.28.0', '22 Dec 2026', ['New: reseller stock check. A reseller opens her link (or the app), taps "Check my stock", counts her bottles and sends it. You see the differences, save the check, and can charge missing bottles as sold. Tap "Ask for stock check" on a reseller to send her the request on WhatsApp', 'New: Slow stock page (Resellers menu) and a dashboard card list perfumes that have sat with a reseller for 30, 45, 60 or 90 days without selling, with a WhatsApp message and Return stock button for each reseller']],
   ['2.27.4', '11 Dec 2026', ['New: reseller sent money but no list? Tap Settle, type the money, then tap "No list? Pick the bottles from this money". The hub takes the oldest stock first, works out how many bottles that money covers after her commission, and fills them in for you. Any small leftover you choose: keep it as part-payment, or count the next bottle as sold with her still owing the rest. You check everything before saving']],
   ['2.27.3', '11 Dec 2026', ['Fixed: stock already sent to a reseller keeps the price on its delivery note. Before, if a dispatch had no price saved on the line, changing the perfume\'s own price changed what the reseller\'s price list and sales showed (for example Noble Blush showed K100 for Idah instead of the K150 on her delivery note)']],
   ['2.27.2', '10 Dec 2026', ['Fixed: perfume photos that are not square were stretched in downloaded PDFs and pictures (price lists, order sheets, flyers). They now keep their true shape, exactly as they look on screen']],
@@ -2790,10 +2795,10 @@ const lockOn = () => APP_ROLE !== 'manager' && users().length > 0;
 async function sha(s){ const b = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(s)); return [...new Uint8Array(b)].map(x => x.toString(16).padStart(2, '0')).join(''); }
 function allowed(r){
   if (r === 'approvals' && FB_ME?.limited && APP_ROLE === 'manager') return false;
-  if (APP_ROLE === 'manager') return !!SESSION && (FB_ME?.limited ? (r === 'setup' || r === 'help' || r === 'updates' || r === 'messages' || (FB_ME.screens || []).some(k => k === r || SCREEN_ALIAS[r] === k)) : !['activity', 'logins', 'access'].includes(r));
+  if (APP_ROLE === 'manager') return !!SESSION && (FB_ME?.limited ? (r === 'setup' || r === 'help' || r === 'updates' || r === 'messages' || (FB_ME.screens || []).some(k => k === r || SCREEN_ALIAS[r] === k)) : !['activity', 'logins', 'access', 'compliance'].includes(r));
   if (!lockOn()) return true; if (!SESSION) return false;
   if (SESSION.role === 'owner') return true;
-  if (SESSION.role === 'manager') return !['setup', 'activity', 'logins', 'access'].includes(r);
+  if (SESSION.role === 'manager') return !['setup', 'activity', 'logins', 'access', 'compliance'].includes(r);
   return ['pos', 'customers'].includes(r);
 }
 const firstAllowed = () => ROUTES.find(allowed) || 'pos';
@@ -2839,13 +2844,13 @@ function userForm(u = {}){
 }
 
 /* ---------- activity log ---------- */
-const LOG_SKIP = new Set(['logs']);
+const LOG_SKIP = new Set(['logs', 'cfiles']);
 function logNote(action, col, summary){
   const e = {id:uid(), at:nowISO(), user:SESSION?.name || (lockOn() ? 'Unknown' : (S.settings.ownerName || 'Admin')), action, col, docId:'', summary};
   S.logs[e.id] = e; syncPush('logs', e);
   if (DB) { const {id, ...b} = e; DB.collection('logs').doc(id).set(b).catch(() => {}); } else saveLocal();
 }
-const COL_LABEL = {suggestions:'Suggestions', ratings:'Customer ratings', orders:'Online order', requests:'Reseller / shop request', logins:'Login', applications:'Application', towns:'Town', resellers:'Reseller', products:'Product', moves:'Stock / sale', cash:'Cash book', dispatches:'Dispatch note', images:'Photo', receipts:'Receipt', promos:'Promotion', customers:'Customer', invoices:'Invoice / quote', suppliers:'Supplier', payslips:'Payslip', cashups:'Cash-up', settings:'Settings'};
+const COL_LABEL = {suggestions:'Suggestions', ratings:'Customer ratings', orders:'Online order', requests:'Reseller / shop request', logins:'Login', applications:'Application', towns:'Town', resellers:'Reseller', products:'Product', moves:'Stock / sale', cash:'Cash book', dispatches:'Dispatch note', images:'Photo', receipts:'Receipt', promos:'Promotion', customers:'Customer', invoices:'Invoice / quote', suppliers:'Supplier', payslips:'Payslip', cashups:'Cash-up', compliance:'Compliance document', cfiles:'Compliance file', settings:'Settings'};
 const MOVE_LABEL = {purchase:'Received', issue:'Dispatched', return:'Returned', adjust:'Adjusted', sale:'Sale', transfer:'Transfer'};
 function docSummary(col, d){
   if (!d) return '';
@@ -2854,6 +2859,7 @@ function docSummary(col, d){
   if (col === 'receipts') return `${d.no} · ${money(d.total)}`;
   if (col === 'dispatches') return `${d.no} to ${dnTo(d)}`;
   if (col === 'invoices') return `${d.no} · ${d.customer || ''}`;
+  if (col === 'compliance') return d.title || '';
   if (col === 'images') return /^sb_/.test(d.id) ? 'Shop builder site photo' : /^ss_/.test(d.id) ? 'Shop screen picture' : `${/^hd_/.test(d.id) ? 'HD photo' : 'Photo'} for ${pName(String(d.id).replace(/^hd_/, ''))}`;
   return d.name || d.no || d.id || '';
 }
@@ -3209,7 +3215,7 @@ function licScreen(){
 /* ---------- settings cards for version 2 ---------- */
 function v2SettingsCards(){
   const st = S.settings, us = users();
-  return syncCard() + lookCard() + deviceCard() + updCard() + alertsCard() + cloudCard() + `<div class="card"><h2>Users &amp; PINs ${btn('+ Add user', 'userNew', {}, 'sm')}</h2>${us.length ? `<ul class="list">${us.map(u => `<li><span><b>${esc(u.name)}</b> · ${ROLES[u.role]}<div class="small mut">${ROLE_HELP[u.role]}</div>${u.role === 'manager' ? (u.loginUid ? `<div class="small"><span class="pill good">Own phone login: ${esc(u.login || '')}</span></div>` : '<div class="small mut">Can also get a login for their own phone.</div>') : ''}</span><span class="actions">${u.role === 'manager' ? (u.loginUid ? btn('New PIN', 'mgrAcc', {id:u.id}, 'sm ghost') + btn('Turn off login', 'mgrOff', {id:u.id}, 'sm ghost danger') : btn('Phone login', 'mgrAcc', {id:u.id}, 'sm pri')) : ''}${btn('Edit', 'userEdit', {id:u.id}, 'sm ghost')}</span></li>`).join('')}</ul>
+  return syncCard() + lookCard() + deviceCard() + updCard() + alertsCard() + cloudCard() + drvCard() + `<div class="card"><h2>Users &amp; PINs ${btn('+ Add user', 'userNew', {}, 'sm')}</h2>${us.length ? `<ul class="list">${us.map(u => `<li><span><b>${esc(u.name)}</b> · ${ROLES[u.role]}<div class="small mut">${ROLE_HELP[u.role]}</div>${u.role === 'manager' ? (u.loginUid ? `<div class="small"><span class="pill good">Own phone login: ${esc(u.login || '')}</span></div>` : '<div class="small mut">Can also get a login for their own phone.</div>') : ''}</span><span class="actions">${u.role === 'manager' ? (u.loginUid ? btn('New PIN', 'mgrAcc', {id:u.id}, 'sm ghost') + btn('Turn off login', 'mgrOff', {id:u.id}, 'sm ghost danger') : btn('Phone login', 'mgrAcc', {id:u.id}, 'sm pri')) : ''}${btn('Edit', 'userEdit', {id:u.id}, 'sm ghost')}</span></li>`).join('')}</ul>
       <div class="grid2" style="margin-top:10px"><label class="small" for="f-lockm">Lock after this many idle minutes (0 = never)<input id="f-lockm" type="number" min="0" max="240" value="${num(st.lockMinutes ?? 10)}"></label></div>` : '<p class="hint">No PIN lock yet. Add yourself as Admin first, then add your shop assistants as Cashiers. Everyone will then choose their name and enter a PIN to open the hub.</p>'}</div>
     <div class="card"><h2>Stock locations ${btn('+ Add location', 'locNew', {}, 'sm')}</h2><ul class="list">${locs().map(l => `<li><span>${esc(l.name)}${l.id === 'main' ? ' <span class="small mut">(main)</span>' : ''}${(st.posLoc || 'main') === l.id && multiLoc() ? ' <span class="pill acc">Point of sale</span>' : ''}</span><span class="actions">${multiLoc() ? btn('Use for POS', 'locPos', {id:l.id}, 'sm ghost') : ''}${btn('Rename', 'locEdit', {id:l.id}, 'sm ghost')}</span></li>`).join('')}</ul><p class="hint">Add a location if you keep stock in more than one place, e.g. a depot on the Copperbelt. Then choose the location when receiving, dispatching or moving stock.</p></div>
     <div class="card"><h2>Printing</h2><label class="small" for="f-rpaper">Receipt printer paper<select id="f-rpaper"><option value="80" ${(st.receiptPaper || '80') === '80' ? 'selected' : ''}>80 mm thermal roll</option><option value="58" ${st.receiptPaper === '58' ? 'selected' : ''}>58 mm thermal roll</option><option value="a4" ${st.receiptPaper === 'a4' ? 'selected' : ''}>A4 paper</option></select></label><p class="hint">Every document has a Print button. Dispatch notes, agreements, invoices and labels print on A4; receipts use the size above.</p></div>
@@ -3229,7 +3235,7 @@ const GOOGLE_CLIENT_ID = ''; /*GOOGLE_CLIENT_ID*/
 const canGoogle = () => !!(GOOGLE_CLIENT_ID && DESK && DESK.googleSignIn);
 const fbCfg = () => FB_BAKED || S.settings.firebase || null;
 let FB = null, FB_USER = null, FB_ROLE = null, FB_ME = null, FB_ERR = '';
-const REQ_TYPES = {sale:'Sale', payment:'Payment', order:'Stock order', return:'Return', customer:'New customer', received:'Parcel received', linkpay:'Sales report (link)', linkrecv:'Parcel confirmed (link)'};
+const REQ_TYPES = {sale:'Sale', payment:'Payment', order:'Stock order', return:'Return', customer:'New customer', received:'Parcel received', linkpay:'Sales report (link)', linkrecv:'Parcel confirmed (link)', linkcheck:'Stock check (link)', stockcheck:'Stock check'};
 
 /* thin wrapper so the rest of the code does not depend on Firebase details (and can be tested) */
 async function fbLoad(){
@@ -3360,7 +3366,7 @@ function snapshotFor(rid){
   const r = S.resellers[rid], C = compute(), a = C.acc[rid] || {sales:0, remit:0, earned:0, paid:0, net:0}, st = statement(rid);
   const held = heldOf(rid, C).map(([p, q]) => { const pr = S.products[p] || {}; return {productId:p, name:pr.name || pName(p), size:pr.size || '', category:pr.category || '', qty:q, price:resPrice(rid, p, C)}; }).sort((x, y) => x.name.localeCompare(y.name));
   const m = today().slice(0, 7), kids = children(rid).map(k => { let b = 0, bonus = 0; Object.values(S.moves).forEach(x => { if (x.kind === 'sale' && x.resellerId === k.id && x.date?.startsWith(m)) b += num(x.qty); (x.comm || []).forEach(c => { if (c.rid === rid && c.level > 0 && x.resellerId === k.id) bonus += num(c.amount); }); }); return {name:k.name, town:tName(k.townId), bottlesThisMonth:b, bonusTotal:r2(bonus)}; });
-  return {name:r.name, town:tName(r.townId), phone:r.phone || '', held, heldBottles:held.reduce((t, x) => t + x.qty, 0), heldValue:r2(held.reduce((t, x) => t + x.qty * x.price, 0)),
+  return {check:r.stockCheck ? {date:r.stockCheck.date, status:r.stockCheck.status} : null, name:r.name, town:tName(r.townId), phone:r.phone || '', held, heldBottles:held.reduce((t, x) => t + x.qty, 0), heldValue:r2(held.reduce((t, x) => t + x.qty * x.price, 0)),
     owes:r2(Math.max(0, a.net)), credit:r2(Math.max(0, -a.net)), sales:r2(a.sales), paid:r2(a.remit), earned:r2(a.earned), commRule:commShort(r), smallRule:(r.commType === 'none' || r.commExact) ? '' : `${kk(S.settings.smallComm ?? 10)} on bottles under ${kk(S.settings.smallMax ?? 100)}`,
     statement:st.rows.slice(-40).map(e => ({date:e.date, text:e.text, dr:r2(e.dr), cr:r2(e.cr), bal:r2(e.bal)})), recruits:kids, nextDue:nextDueDate(), settleDay:sDay(), graceDay:num(S.settings.graceDay) || 15,
     parcels:Object.values(S.dispatches).filter(d => d.resellerId === rid).sort((x, y) => (y.date || '').localeCompare(x.date || '') || (y.no || '').localeCompare(x.no || '')).slice(0, 15).map(d => ({id:d.id, no:d.no || '', date:d.date || '', courier:d.method === 'hand' ? 'Delivered by hand' : (d.courier || ''), waybill:d.waybill || '', status:d.status || 'dispatched', deliveredDate:d.deliveredDate || '', items:(d.lines || []).map(l => ({name:pName(l.productId), qty:num(l.qty), price:num(l.unitPrice), gift:!!l.gift}))})),
@@ -3404,12 +3410,13 @@ PAGES.portal = () => {
   const rs = sortedRes(true), pend = pendingAll(), last = OWN.published || (() => { try { return localStorage.getItem('if-published') || ''; } catch(e) { return ''; } })();
   return head('Online reseller accounts', `Signed in as ${esc(FB_USER.email)}. Resellers see only their own stock and statement. Their sales, payments, orders and returns wait here for your approval.`, btn('Update resellers now', 'fbPublish', {}, 'pri') + (canGoogle() && !(FB.providers?.() || []).includes('google.com') ? btn('Link Google account', 'fbLinkGoogle', {}, 'ghost') : '') + btn('Sign out', 'fbOut', {}, 'ghost'))
     + `<div class="tiles">${tile('Waiting for approval', int(pend.length), '', pend.length > 0)}${tile('Resellers with a login', `${rs.filter(r => r.portalUid).length} of ${rs.length}`)}${tile('Last update sent', last ? fmtDateTime(last) : 'Never')}</div>`
-    + `<div class="card"><h2>Waiting for your approval</h2>${pend.length ? `<div class="tw"><table class="t"><thead><tr><th style="width:34px"><input type="checkbox" id="rq-all" aria-label="Select all"></th><th>When</th><th>Reseller</th><th>Type</th><th>Details</th><th></th></tr></thead><tbody>${pend.map(q => `<tr><td>${q.link ? '' : `<input type="checkbox" class="rq-sel" data-rid="${q.rid}" data-id="${q.id}" aria-label="Select">`}</td><td class="small">${esc(fmtDateTime(q.at))}</td><td><b>${esc(rName(q.rid))}</b></td><td><span class="pill acc">${REQ_TYPES[q.type] || esc(q.type)}</span></td><td class="small">${reqText(q)}</td><td><div class="actions">${(q.type === 'order' ? btn('Review', 'reqReview', {rid:q.rid, id:q.id}, 'sm pri') : btn(q.type === 'linkpay' ? 'Review and approve' : 'Approve', 'reqOk', {rid:q.rid, id:q.id}, 'sm pri'))}${btn('Reject', 'reqNo', {rid:q.rid, id:q.id}, 'sm ghost danger')}</div></td></tr>`).join('')}</tbody></table></div><div class="actions" style="margin-top:10px">${btn('Approve selected', 'reqOkSel', {}, 'sm pri')}${btn('Reject selected', 'reqNoSel', {}, 'sm ghost danger')}</div>` : '<p class="mut">Nothing waiting.</p>'}</div>` + appsCard()
+    + `<div class="card"><h2>Waiting for your approval</h2>${pend.length ? `<div class="tw"><table class="t"><thead><tr><th style="width:34px"><input type="checkbox" id="rq-all" aria-label="Select all"></th><th>When</th><th>Reseller</th><th>Type</th><th>Details</th><th></th></tr></thead><tbody>${pend.map(q => `<tr><td>${q.link ? '' : `<input type="checkbox" class="rq-sel" data-rid="${q.rid}" data-id="${q.id}" aria-label="Select">`}</td><td class="small">${esc(fmtDateTime(q.at))}</td><td><b>${esc(rName(q.rid))}</b></td><td><span class="pill acc">${REQ_TYPES[q.type] || esc(q.type)}</span></td><td class="small">${reqText(q)}</td><td><div class="actions">${(q.type === 'order' ? btn('Review', 'reqReview', {rid:q.rid, id:q.id}, 'sm pri') : btn(q.type === 'linkpay' || q.type === 'linkcheck' || q.type === 'stockcheck' ? 'Review' : 'Approve', 'reqOk', {rid:q.rid, id:q.id}, 'sm pri'))}${btn('Reject', 'reqNo', {rid:q.rid, id:q.id}, 'sm ghost danger')}</div></td></tr>`).join('')}</tbody></table></div><div class="actions" style="margin-top:10px">${btn('Approve selected', 'reqOkSel', {}, 'sm pri')}${btn('Reject selected', 'reqNoSel', {}, 'sm ghost danger')}</div>` : '<p class="mut">Nothing waiting.</p>'}</div>` + appsCard()
     + `<div class="card"><h2>Reseller logins</h2><div class="tw"><table class="t"><thead><tr><th>Reseller</th><th>Login ID</th><th></th></tr></thead><tbody>${rs.map(r => `<tr><td><b>${esc(r.name)}</b><div class="small mut">${esc(tName(r.townId))}</div></td><td>${r.portalLogin ? `<code>${esc(r.portalLogin)}</code>` : '<span class="mut">No login yet</span>'}</td><td><div class="actions">${r.portalUid ? btn('New PIN / login', 'accReset', {id:r.id}, 'sm ghost') + btn('Remove access', 'accRemove', {id:r.id}, 'sm ghost danger') : btn('Create login', 'accNew', {id:r.id}, 'sm pri')}</div></td></tr>`).join('')}</tbody></table></div>
       <p class="hint">Resellers install the Infinity Fragrances app on Android, choose "I'm a reseller", and sign in with their login ID and PIN.</p></div>` + rulesCard();
 };
 function reqText(q){
   if (q.link) return rlReqText(q);
+  if (q.type === 'stockcheck') return chkSummary({...q, rid:q.rid});
   const L = (q.lines || []).map(l => `${esc(l.name || pName(l.productId))} × ${num(l.qty)}${l.price ? ' @ ' + money(l.price) : ''}`).join(', ');
   if (q.type === 'order' && q.rid && !q.approvedLines) { const cr = creditOf(q.rid), v = (q.lines || []).reduce((t, l) => t + num(l.qty) * num(l.price || S.products[l.productId]?.sellPrice), 0); if (cr.limit && v > cr.available + 0.009) return `${L} <span class="pill bad">over credit limit by ${money(v - cr.available)}</span>`; }
   if (q.type === 'order' && q.approvedLines) return `Asked: ${L}<br><b>Approved:</b> ${q.approvedLines.map(l => `${esc(l.name)} × ${l.qty}`).join(', ')}${(q.unavailable || []).length ? `<br><span class="neg">Not available: ${q.unavailable.map(esc).join(', ')}</span>` : ''}`;
@@ -3421,6 +3428,7 @@ function reqText(q){
 }
 async function reqApprove(rid, id, bulk, qObj){
   const q = qObj || findReq(rid, id); if (!q) return; if (q.link) return rlApprove(q); const r = S.resellers[rid];
+  if (q.type === 'stockcheck') { if (bulk) throw Error('Open each stock check on its own to review it.'); return stockCheckReview({...q, rid}); }
   try {
     const C = compute(), h = C.held[rid] || {};
     if (q.type === 'sale') {
@@ -3511,7 +3519,7 @@ function resUI(){
     const low = s.heldBottles <= num(s.lowHeld ?? 2) ? `<div class="card" style="border-left:5px solid var(--s1)"><b>You are running low${s.heldBottles ? ` (${s.heldBottles} left)` : ''}.</b> Order more before your customers go elsewhere. ${btn('Order stock', 'resTab', {k:'order'}, 'sm pri')}</div>` : '';
     const prog = `<div class="card"><h2>${esc(mo.label || 'This month')}</h2><div style="background:var(--line);border-radius:8px;height:14px;overflow:hidden"><div style="width:${pc}%;height:100%;background:${pc >= 100 ? 'var(--s3)' : 'var(--gold)'}"></div></div><p style="margin:6px 0 10px"><b>${int(mo.bottles)}</b> of ${int(mo.target)} bottles${pc >= 100 ? ' · <b>Target hit! 🎯</b>' : mo.target ? ` · ${int(Math.max(0, mo.target - mo.bottles))} to go` : ''}${mo.rank ? ` · #${mo.rank} of ${mo.sellers} sellers` : ''}</p>${(s.badges || []).length ? `<div style="display:flex;gap:6px;flex-wrap:wrap">${s.badges.map(b => `<span class="pill">${b.icon} ${esc(b.text)}</span>`).join('')}</div>` : '<p class="small mut">Sell bottles to earn badges.</p>'}</div>`;
     body = msgBanner() + banner + low + prog + `<div class="tiles">${tile('Perfume with you', int(s.heldBottles) + ' bottles')}${tile('Worth at selling price', money(s.heldValue))}${tile('You owe now', money(s.owes), typeof s.credit === 'number' && s.credit > 0 ? `we owe you ${money(s.credit)}` : '', s.owes > 0)}${tile('Next settlement', fmtDate(s.nextDue), `late after the ${ord(s.graceDay)}`)}</div>
-      <div class="card"><h2>Your perfumes</h2>${s.held.length ? `<div class="tw"><table class="t"><thead><tr><th>Perfume</th><th class="n">With you</th><th class="n">Price</th></tr></thead><tbody>${resAvail().map(x => `<tr><td>${esc(x.name)}${x.size ? ' ' + esc(x.size) + 'ml' : ''}</td><td class="n">${x.qty}${x.avail !== x.qty ? `<div class="small mut">${x.qty - x.avail} waiting</div>` : ''}</td><td class="n"><b>${money(x.price)}</b></td></tr>`).join('')}</tbody></table></div>` : '<p class="mut">No perfume with you right now. Use “Order / return” to ask for stock.</p>'}</div>
+      <div class="card"><h2>Your perfumes</h2>${s.held.length ? `<div class="tw"><table class="t"><thead><tr><th>Perfume</th><th class="n">With you</th><th class="n">Price</th></tr></thead><tbody>${resAvail().map(x => `<tr><td>${esc(x.name)}${x.size ? ' ' + esc(x.size) + 'ml' : ''}</td><td class="n">${x.qty}${x.avail !== x.qty ? `<div class="small mut">${x.qty - x.avail} waiting</div>` : ''}</td><td class="n"><b>${money(x.price)}</b></td></tr>`).join('')}</tbody></table></div>` : '<p class="mut">No perfume with you right now. Use “Order / return” to ask for stock.</p>'}${s.held.length ? `<div class="actions" style="margin-top:8px">${btn('Check my stock', 'resCheck', {}, 'sm')}${s.check ? `<span class="small mut" style="align-self:center">Last check ${fmtDate(s.check.date)}${s.check.status === 'ok' ? ' ✓' : ''}</span>` : ''}</div>` : ''}</div>
       ${reqListCard('res', RES.reqs, ST)}
       <p class="hint">Updated by ${esc(s.business)} on ${esc(fmtDateTime(s.updatedAt))}.</p>` + resShortcuts();
   } else if (RES.tab === 'sell') {
@@ -4101,7 +4109,7 @@ function rlPayload(rid){
   const parcels = Object.values(S.dispatches).filter(d => d.resellerId === rid).sort((x, y) => (y.date || '').localeCompare(x.date || '') || (y.no || '').localeCompare(x.no || '')).slice(0, 10).map(d => ({id:d.id, no:d.no || '', date:d.date || '', courier:d.method === 'hand' ? 'Delivered by hand' : (d.courier || ''), waybill:d.waybill || '', status:d.status === 'delivered' ? 'delivered' : 'dispatched', deliveredDate:d.deliveredDate || '', recvNote:d.recvNote || '', recvLines:Object.fromEntries((d.recvLines || []).map(l => [l.productId, num(l.qty)])), items:(d.lines || []).map(l => ({p:l.productId, name:pName(l.productId), qty:num(l.qty), gift:!!l.gift}))}));
   const pend = (OWN.lreqs?.[rid] || []).map(x => ({no:x.no || x.id, kind:x.kind, at:x.at || '', status:'pending', reason:'', decided:''}));
   const reports = [...pend, ...(r.linkLog || [])].sort((x, y) => (y.at || '').localeCompare(x.at || '')).slice(0, 14);
-  return {name:r.name, town:tName(r.townId), zone:resZone(rid), phone:r.phone || '', biz:bizName(), bizPhone:S.settings.phone || '', whatsapp:S.settings.storeWhatsapp || S.settings.phone || '', held, net:r2(a.net), parcels, hist:rlHist(rid), reports};
+  return {check:r.stockCheck ? {date:r.stockCheck.date, status:r.stockCheck.status} : null, name:r.name, town:tName(r.townId), zone:resZone(rid), phone:r.phone || '', biz:bizName(), bizPhone:S.settings.phone || '', whatsapp:S.settings.storeWhatsapp || S.settings.phone || '', held, net:r2(a.net), parcels, hist:rlHist(rid), reports};
 }
 async function rlPublish(rid, force){
   const r = S.resellers[rid]; if (!r?.linkToken || !FB || !ADM() || FB_ME?.limited) return {err:'not ready'};
@@ -4165,6 +4173,7 @@ function rlListen(){
 function rlValid(rid, a){
   const r = S.resellers[rid], okLine = l => l && S.products[l.p] && Number.isInteger(l.q) && l.q >= 0 && l.q <= 5000;
   if (a.kind === 'settle') return Array.isArray(a.lines) && a.lines.every(l => okLine(l) && l.q > 0) && num(a.amount) >= 0 && num(a.amount) < 1e8 && !!RL_MODES[a.mode];
+  if (a.kind === 'msg' && a.note === 'STOCKCHECK') return typeof a.text === 'string' && Array.isArray(a.lines) && a.lines.length > 0 && a.lines.every(l => okLine(l) && Number.isInteger(l.e) && l.e >= 0 && l.e <= 5000);
   if (a.kind === 'msg') return typeof a.text === 'string' && a.text.trim().length > 0 && a.text.length <= 700;
   if (a.kind === 'received') { const dn = S.dispatches[a.dispatchId]; return !!dn && dn.resellerId === rid && Array.isArray(a.lines) && a.lines.every(okLine); }
   return false;
@@ -4175,15 +4184,17 @@ async function rlActs(rid, token, list){
   const real = list.filter(a => a.kind !== 'ping');
   real.filter(a => a.chk !== good && Date.now() - Date.parse(a.at || 0) > 2 * 86400000).forEach(a => { try { FB.del(`rlinks/${token}/acts/${a.id}`); } catch(e) {} });
   const pendAll = real.filter(a => good && a.chk === good && rlValid(rid, a)).sort((x, y) => (x.at || '').localeCompare(y.at || ''));
-  pendAll.filter(a => a.kind === 'msg').forEach(a => msgFromLink(r, token, a));
-  const pend = pendAll.filter(a => a.kind !== 'msg');
+  const isChk = a => a.kind === 'msg' && a.note === 'STOCKCHECK';
+  pendAll.filter(a => a.kind === 'msg' && !isChk(a)).forEach(a => msgFromLink(r, token, a));
+  const pend = pendAll.filter(a => a.kind !== 'msg' || isChk(a));
   OWN.lreqs = OWN.lreqs || {}; OWN.rlPrimed = OWN.rlPrimed || {}; OWN.rlSeen = OWN.rlSeen || new Set();
-  OWN.lreqs[rid] = pend.map(a => ({...a, date:/^\d{4}-\d{2}-\d{2}$/.test(a.date || '') ? a.date : today(), proof:/^data:image\/(jpeg|png);base64,[A-Za-z0-9+\/=]+$/.test(a.proof || '') ? a.proof : '', ref:String(a.ref || '').slice(0, 80), note:String(a.note || '').slice(0, 400), rid, token, link:true, type:a.kind === 'received' ? 'linkrecv' : 'linkpay'}));
-  pend.forEach(a => { if (OWN.rlSeen.has(a.id)) return; OWN.rlSeen.add(a.id); if (OWN.rlPrimed[rid]) { const t = a.kind === 'received' ? `${r.name} confirmed a parcel` : `${r.name} sent a sales report`; appNotify('New request', t); toast(t + ': it is waiting for your approval'); } });
+  OWN.lreqs[rid] = pend.map(a => ({...a, date:/^\d{4}-\d{2}-\d{2}$/.test(a.date || '') ? a.date : today(), proof:/^data:image\/(jpeg|png);base64,[A-Za-z0-9+\/=]+$/.test(a.proof || '') ? a.proof : '', ref:String(a.ref || '').slice(0, 80), note:String(a.note || '').slice(0, 400), rid, token, link:true, type:a.kind === 'received' ? 'linkrecv' : isChk(a) ? 'linkcheck' : 'linkpay'}));
+  pend.forEach(a => { if (OWN.rlSeen.has(a.id)) return; OWN.rlSeen.add(a.id); if (OWN.rlPrimed[rid]) { const t = a.kind === 'received' ? `${r.name} confirmed a parcel` : isChk(a) ? `${r.name} sent a stock check` : `${r.name} sent a sales report`; appNotify('New request', t); toast(t + ': it is waiting for your approval'); } });
   OWN.rlPrimed[rid] = true; rlSched();
   if (route() === 'portal') render(true); else updatePortalBadge();
 }
 function rlReqText(q){
+  if (q.type === 'linkcheck') return chkSummary(q);
   if (q.type === 'linkrecv') {
     const dn = S.dispatches[q.dispatchId], short = (q.lines || []).map(l => { const it = (dn?.lines || []).find(x => x.productId === l.p); return it && num(l.q) < num(it.qty) ? `${num(it.qty) - num(l.q)} × ${esc(pName(l.p))}` : ''; }).filter(Boolean);
     return `Parcel <b>${esc(dn?.no || '?')}</b> received${q.date ? ' on ' + fmtDate(q.date) : ''} ${short.length ? `<span class="pill bad">short: ${short.join(', ')}</span>` : '<span class="pill good">all items</span>'}${q.note ? `<br>“${esc(q.note)}”` : ''}`;
@@ -4201,6 +4212,7 @@ async function rlDecide(a, status, reason){
 }
 async function rlApprove(q){
   const r = S.resellers[q.rid]; if (!r) return;
+  if (q.type === 'linkcheck') return stockCheckReview(q);
   if (q.type === 'linkpay') {
     const sold = {}; (q.lines || []).forEach(l => { sold[l.p] = (sold[l.p] || 0) + num(l.q); });
     const ref = ((q.mode === 'mtn' || q.mode === 'airtel' ? RL_MODES[q.mode] + ' ' : '') + (q.ref || '')).trim();
@@ -6520,6 +6532,88 @@ function settleDone(rid, lines, amt, kept, date){
   modal(`${r.name}: settlement saved`, `<textarea class="statement-text" readonly>${esc(txt)}</textarea><div class="actions" style="margin-top:8px">${r.phone ? `<a class="btn pri sm" href="${waLink(r.phone, txt)}" target="_blank" rel="noopener">Send on WhatsApp</a>` : ''}${btn('Price list of what is left', 'priceList', {id:rid}, 'sm')}${btn('Full statement', 'resView', {id:rid}, 'sm ghost')}</div>`, null, {nofocus:true});
 }
 
+
+/* ======================= 2.28: reseller stock check and slow stock ======================= */
+/* A reseller counts what she really holds; we compare it with what the hub said and keep the result on her record. */
+const chkLines = q => (q.lines || []).map(l => ({p:l.p || l.productId, c:num(l.p ? l.q : l.qty), e:num(l.e ?? l.expected)})).filter(x => x.p && S.products[x.p]);
+function chkSummary(q){
+  const L = chkLines(q), d = L.filter(x => x.c !== x.e), n = L.reduce((t, x) => t + x.c, 0);
+  const note = q.ref || q.note && q.note !== 'STOCKCHECK' ? `<br>“${esc(String(q.ref || q.note).slice(0, 100))}”` : '';
+  return d.length ? `Counted ${n} bottle${n === 1 ? '' : 's'}: <span class="pill warn">${d.length} difference${d.length === 1 ? '' : 's'}</span><br>${d.map(x => `${esc(pName(x.p))}: counted ${x.c}, list said ${x.e}`).join('<br>')}${note}` : `Counted ${n} bottle${n === 1 ? '' : 's'}: <span class="pill good">everything matches</span>${note}`;
+}
+const chkLabel = r => { const c = r?.stockCheck; if (!c) return '<span class="mut">Never checked</span>'; const ago = daysBetween(c.date, today()); return `${c.status === 'ok' ? '<span class="pill good">Matched</span>' : `<span class="pill warn">${(c.diffs || []).length} difference${(c.diffs || []).length === 1 ? '' : 's'}</span>`} <span class="small mut">${fmtDate(c.date)} · ${ago > 0 ? ago + ' day' + (ago === 1 ? '' : 's') + ' ago' : 'today'}</span>`; };
+let CHK_Q = null;
+function stockCheckReview(q){
+  const r = S.resellers[q.rid]; if (!r) return; CHK_Q = q;
+  const C = compute(), h = C.held[q.rid] || {}, L = chkLines(q), d = L.filter(x => x.c !== x.e), short = d.filter(x => x.c < x.e), moved = L.some(x => num(h[x.p]) !== x.e), n = L.reduce((t, x) => t + x.c, 0);
+  modal(`${r.name}: stock check`, `<p class="hint">Counted on ${fmtDate(q.date || today())}${q.link ? ' through her link' : ' in the app'}. ${q.ref || (q.note && q.note !== 'STOCKCHECK') ? `She wrote: “${esc(String(q.ref || q.note).slice(0, 100))}”` : ''}</p>
+    ${d.length ? `<div class="notice warn" style="margin-bottom:10px"><b>${d.length} difference${d.length === 1 ? '' : 's'}.</b> ${short.length ? `She is missing ${short.reduce((t, x) => t + x.e - x.c, 0)} bottle${short.reduce((t, x) => t + x.e - x.c, 0) === 1 ? '' : 's'}.` : 'She has more than the list says.'}</div>` : `<div class="notice good" style="margin-bottom:10px"><b>Everything matches</b>: ${n} bottle${n === 1 ? '' : 's'}.</div>`}
+    ${moved ? `<p class="small mut">Your records changed after she counted (for example a parcel or a sale was recorded since), so check the numbers below against your books before you act.</p>` : ''}
+    <div class="tw"><table class="t"><thead><tr><th>Perfume</th><th class="n">List said</th><th class="n">She counted</th><th class="n">Difference</th></tr></thead><tbody>${L.map(x => `<tr><td>${esc(pName(x.p))}</td><td class="n">${x.e}</td><td class="n">${x.c}</td><td class="n">${x.c === x.e ? '<span class="pos">OK</span>' : `<b class="${x.c < x.e ? 'neg' : 'pos'}">${x.c - x.e > 0 ? '+' : ''}${x.c - x.e}</b>`}</td></tr>`).join('')}</tbody></table></div>
+    <div class="actions" style="margin-top:12px">${btn(d.length ? 'Save the check, I will sort it out' : 'Confirm the check', 'chkDone', {go:'record'}, 'pri sm')}${short.length ? btn('Save and charge the missing as sold', 'chkDone', {go:'settle'}, 'sm') : ''}</div>
+    ${short.length ? '<p class="small mut" style="margin-top:6px">“Charge the missing as sold” saves the check, then opens Settle with the missing bottles ticked, so she owes for them at her price. You can untick any before saving.</p>' : ''}`, null, {nofocus:true});
+}
+async function finishStockCheck(q, go){
+  const r = S.resellers[q.rid]; if (!r) return; const L = chkLines(q), d = L.filter(x => x.c !== x.e);
+  const rec = {no:q.no || q.id || '', date:/^\d{4}-\d{2}-\d{2}$/.test(q.date || '') ? q.date : today(), via:q.link ? 'link' : 'app', counted:L.reduce((t, x) => t + x.c, 0), status:d.length ? 'diff' : 'ok', diffs:d.map(x => ({p:x.p, c:x.c, e:x.e})), note:String(q.ref || (q.note !== 'STOCKCHECK' ? q.note : '') || '').slice(0, 100)};
+  try {
+    await put('resellers', {...r, stockCheck:rec, stockChecks:[rec, ...(r.stockChecks || [])].slice(0, 12)});
+    if (q.link) await rlDecide(q, 'approved'); else { await FB.update(`portal/${q.rid}/requests/${q.id}`, {status:'approved', decidedAt:FB.now()}); await publishOne(q.rid); fbNotify(r.portalUid, 'Your stock check was received.'); }
+    logNote('check', 'resellers', `${r.name}: stock check ${d.length ? d.length + ' difference' + (d.length === 1 ? '' : 's') : 'matched'}`);
+  } catch(e) { toast(fbMsg(e), true); return; }
+  closeModal(); toast(d.length ? 'Stock check saved with differences' : 'Stock check saved: all matches');
+  if (go === 'settle') { const sold = {}; d.filter(x => x.c < x.e).forEach(x => sold[x.p] = x.e - x.c); settleDayForm(q.rid); document.querySelectorAll('#m-form .sd-q').forEach(i => { i.value = sold[i.dataset.pid] ? Math.min(sold[i.dataset.pid], num(i.max)) : ''; }); settleCalc(); }
+  else render(true);
+}
+function askCheckLink(r){
+  const biz = S.settings.businessName || 'Infinity Fragrances', link = r.linkToken && r.linkOn !== false && rlPin(r).length === 4;
+  const how = link ? ` Open your personal link, tap "Check my stock", count your bottles and fix any number that is different:\n${rlUrl(r)}\n(Type the last 4 digits of your phone number when it asks.)` : r.portalUid ? ' Open the app and tap "Check my stock", count your bottles and fix any number that is different.' : ' Reply with how many bottles of each perfume you have.';
+  return waLink(r.phone, `Hello ${rlFirst(r)}, please count the perfumes you are holding and tell me what you have.${how}\nThank you! ${biz}`);
+}
+
+/* slow stock: perfumes that sit with a reseller without selling */
+const slowDays = () => Math.max(7, Math.round(num(UI.slowDays || S.settings.slowDays)) || 30);
+function resLots(){
+  const lots = {}, sold = {};
+  for (const m of Object.values(S.moves).sort(byDate)) {
+    const rid = m.resellerId, pid = m.productId; if (!rid || !pid) continue;
+    const per = lots[rid] || (lots[rid] = {}), L = per[pid] || (per[pid] = []), q = Math.round(num(m.qty));
+    if (m.kind === 'issue') L.push({date:m.date || '', q});
+    else if (m.kind === 'return' || m.kind === 'sale') {
+      if (m.kind === 'sale') (sold[rid] || (sold[rid] = {}))[pid] = m.date || '';
+      let n = q; while (n > 0 && L.length) { const t = Math.min(n, L[0].q); L[0].q -= t; n -= t; if (!L[0].q) L.shift(); }
+    }
+  }
+  return {lots, sold};
+}
+function slowRows(C, days){
+  days = days || slowDays(); const {lots, sold} = resLots(), t = today(), out = [];
+  for (const rid in lots) {
+    const r = S.resellers[rid]; if (!r) continue;
+    for (const pid in lots[rid]) {
+      const L = lots[rid][pid].filter(x => x.q > 0), held = ((C.held[rid] || {})[pid]) || 0, q = Math.min(held, L.reduce((a, x) => a + x.q, 0)); if (q <= 0 || !L.length) continue;
+      const since = daysBetween(L[0].date || t, t), ls = sold[rid]?.[pid] || '', sinceSale = ls ? daysBetween(ls, t) : null;
+      if (since >= days && (sinceSale == null || sinceSale >= days)) out.push({rid, r, pid, q, since, ls, sinceSale, value:r2(q * resPrice(rid, pid, C))});
+    }
+  }
+  return out.sort((a, b) => b.since - a.since || a.r.name.localeCompare(b.r.name));
+}
+function slowCard(C){
+  const rows = slowRows(C); if (!rows.length) return '';
+  const n = rows.reduce((t, x) => t + x.q, 0), v = rows.reduce((t, x) => t + x.value, 0), by = {}; rows.forEach(x => by[x.rid] = (by[x.rid] || 0) + x.q);
+  const top = Object.entries(by).sort((a, b) => b[1] - a[1]).slice(0, 4);
+  return `<div class="card"><h2>Slow stock with resellers <span class="pill warn">${n}</span></h2><p class="hint">${n} bottle${n === 1 ? '' : 's'} worth ${money(v)} have been with resellers for ${slowDays()}+ days with no sales.</p><ul class="list">${top.map(([rid, q]) => `<li><span><b>${esc(rName(rid))}</b> <span class="small mut">${esc(tName(S.resellers[rid]?.townId))}</span></span><b>${q} bottle${q === 1 ? '' : 's'}</b></li>`).join('')}</ul><div class="actions"><a class="btn sm pri" href="#slowstock">See the full list</a></div></div>`;
+}
+PAGES.slowstock = C => {
+  const days = slowDays(), rows = slowRows(C, days), by = {}; rows.forEach(x => (by[x.rid] = by[x.rid] || []).push(x));
+  const n = rows.reduce((t, x) => t + x.q, 0), v = rows.reduce((t, x) => t + x.value, 0), biz = S.settings.businessName || 'Infinity Fragrances';
+  return head('Slow stock with resellers', `Perfumes that have been with a reseller for ${days}+ days and have not sold in that time. Ask her to push them, or take them back and move them to someone else.`, [30, 45, 60, 90].map(d => btn(d + ' days', 'slowDays', {n:d}, 'sm' + (d === days ? ' pri' : ' ghost'))).join(''))
+    + `<div class="tiles">${tile('Slow bottles', int(n), `${days}+ days, no sales`, n > 0)}${tile('Value at their price', money(v))}${tile('Resellers', int(Object.keys(by).length))}</div>`
+    + (rows.length ? Object.entries(by).sort((a, b) => b[1].reduce((t, x) => t + x.q, 0) - a[1].reduce((t, x) => t + x.q, 0)).map(([rid, L]) => { const r = S.resellers[rid], nn = L.reduce((t, x) => t + x.q, 0);
+      const msg = `Hello ${rlFirst(r)}, these perfumes have been with you for a while without selling:\n${L.map(x => `- ${pName(x.pid)} × ${x.q} (${x.since} days)`).join('\n')}\nPlease try to push them this week. If you cannot sell them, send them back to me so I can move them to another reseller. Thank you! ${biz}`;
+      return `<div class="card"><h2>${esc(r.name)} <span class="small mut">${esc(tName(r.townId))}</span> <span class="pill warn">${nn} bottle${nn === 1 ? '' : 's'}</span></h2><div class="tw"><table class="t"><thead><tr><th>Perfume</th><th class="n">Qty</th><th class="n">With her</th><th class="n">Last sold</th><th class="n">Value</th></tr></thead><tbody>${L.map(x => `<tr><td>${esc(pName(x.pid))}</td><td class="n">${x.q}</td><td class="n">${x.since} days</td><td class="n">${x.ls ? x.sinceSale + ' days ago' : 'never'}</td><td class="n">${money(x.value)}</td></tr>`).join('')}</tbody></table></div><div class="actions" style="margin-top:8px">${r.phone ? `<a class="btn sm pri" href="${waLink(r.phone, msg)}" target="_blank" rel="noopener">Message on WhatsApp</a>` : ''}${btn('Return stock', 'returnStock', {id:rid}, 'sm')}${btn('Reseller', 'resView', {id:rid}, 'sm ghost')}</div></div>`; }).join('') : empty(`Nothing is sitting still. Every perfume with a reseller has sold, or arrived less than ${days} days ago.`));
+};
+
 /* ---------- 2. Customers ---------- */
 const custKey = s => String(s || '').trim().toLowerCase();
 function customerStats(){
@@ -7976,12 +8070,16 @@ const ACT = {
   fbPublish: () => publishAll(false),
   rlLink: d => rlLink(d.id), rlTest: d => rlTest(d.id), rlOn: d => rlOn(d.id, !!d.v), rlNew: d => rlNew(d.id), rlMake: d => rlMake(d.id), rlSendAll: () => rlSendAll(),
   reqOk: d => reqApprove(d.rid, d.id), reqNo: d => reqReject(d.rid, d.id),
+  chkDone: d => finishStockCheck(CHK_Q, d.go), slowDays: d => { UI.slowDays = d.n; render(true); },
   accNew: d => accCreate(d.id, false), accReset: d => confirmBox('Make a new login ID and PIN? The old ones stop working.', () => accCreate(d.id, true), 'Make new login'),
   accRemove: d => { const r = S.resellers[d.id]; confirmBox(`Remove ${esc(r.name)}'s online access? They will no longer be able to sign in.`, async () => { try { await FB.del(`users/${r.portalUid}`); await FB.del(`portal/${r.id}`); } catch(e) {} logNote('login', 'logins', `App access removed for reseller ${r.name}`); await put('resellers', {...r, portalUid:'', portalLogin:''}); ownerListen(); toast('Access removed'); }, 'Remove access'); },
   resIn: async () => { const id = $('#r-login').value.trim().toLowerCase().replace(/\s+/g, ''), pin = $('#r-pin').value.trim(); if (!id || !pin) return $('#fb-err').textContent = 'Type your login ID and PIN.'; FB_ERR = ''; OWNER_SIGNING = false;
     const prevRole = APP_ROLE; APP_ROLE = 'reseller'; RES_UNLOCKED = true; PIN_FAILS = 0;
     try { await fbLoad(); fbStart(); await FB.signIn(id.includes('@') ? id : `${id}@${RES_DOMAIN}`, pin); await setCfg({appRole:'reseller'}); await savePinHash(pin); resSkinOn(true); }
     catch(x) { APP_ROLE = prevRole; RES_UNLOCKED = false; const el = $('#fb-err'); if (el) el.textContent = fbMsg(x); else { FB_ERR = fbMsg(x); render(true); } } },
+  resCheck: () => { const H = resAvail(); if (!H.length) return;
+    modal('Check my stock', `<p class="hint">Count the bottles you really have. Change any number that is different from the list, then send.</p><div class="tw"><table class="t"><thead><tr><th>Perfume</th><th class="n">List says</th><th class="n">I counted</th></tr></thead><tbody>${H.map(x => `<tr><td>${esc(x.name)}${x.size ? ' ' + esc(x.size) + 'ml' : ''}</td><td class="n">${x.qty}</td><td class="n"><input type="number" name="c_${x.productId}" min="0" max="999" step="1" value="${x.qty}" style="width:76px;text-align:right" required></td></tr>`).join('')}</tbody></table></div><label for="f-cn">Note (optional)<input id="f-cn" name="note" maxlength="100" placeholder="e.g. one bottle was broken"></label>`,
+      async (d, f) => { const lines = H.map(x => ({productId:x.productId, name:x.name, expected:x.qty, qty:Math.max(0, Math.min(999, Math.round(num(d['c_' + x.productId]))))})); resSubmit('stockcheck', {lines, note:(d.note || '').trim().slice(0, 100), date:today()}); }, {label:'Send my count'}); },
   resTab: d => { closeModal(); window.scrollTo(0, 0); RES.tab = d.k; render(true); window.scrollTo(0, 0); },
   rsPlus: d => { const x = resAvail().find(y => y.productId === d.id), sc = RES.sc || (RES.sc = {}), q = (sc[d.id] || 0) + 1; if (x && q > x.avail) return toast(`You have only ${x.avail}.`, true); sc[d.id] = q; $('#rq-' + d.id).textContent = q; $('#rs-cart').innerHTML = resCartBar(); },
   rsMinus: d => { const sc = RES.sc || (RES.sc = {}); sc[d.id] = Math.max(0, (sc[d.id] || 0) - 1); $('#rq-' + d.id).textContent = sc[d.id]; $('#rs-cart').innerHTML = resCartBar(); },
@@ -9586,6 +9684,259 @@ async function msgFromLink(r, token, a){
   try { await FB.batch(ops); await FB.update(`rlinks/${token}/acts/${a.id}`, {done:true, status:'read'}); } catch(e) { MSG.linkSeen.delete(a.id); return; }
   inboxAdd('admin', '', `${r.name} (link): ${text.slice(0, 140)}`, 'msg:' + tid); appNotify(r.name, text); toast(`New message from ${r.name}`); rlSched();
 }
+
+/* ======================= 2.29: compliance (agency links, licences, certificates) ======================= */
+const CMP_AGENCIES = [
+  {n:'PACRA', full:'Patents and Companies Registration Agency', what:'Registering a business or company, annual returns, changes of address or directors, trademarks and patents.', tel:'5111', mail:'pro@pacra.org.zm',
+    links:[['PACRA website', 'https://www.pacra.org.zm/'], ['Business registration portal', 'https://portal.pacra.org.zm/signin'], ['Trademarks and patents', 'https://iponline.pacra.org.zm/']]},
+  {n:'ZRA', full:'Zambia Revenue Authority', what:'TPIN, tax returns and payments, tax clearance certificate. Use TaxOnline on the web or the TaxOnApp phone app.',
+    links:[['ZRA website', 'https://www.zra.org.zm/'], ['TaxOnline', 'https://taxonline.zra.org.zm']]},
+  {n:'NAPSA', full:'National Pension Scheme Authority', what:'Pension scheme. Employers register and pay monthly contributions for their staff.',
+    links:[['NAPSA website', 'https://www.napsa.co.zm/'], ['eNAPSA', 'https://enapsa.napsa.co.zm/'], ['iCARE e-services', 'https://icare.napsa.co.zm/auth/signin']]},
+  {n:'NHIMA', full:'National Health Insurance Management Authority', what:'Health insurance. Employers register using their PACRA number and TPIN.', tel:'8000 (toll free)',
+    links:[['NHIMA website', 'https://nhima.co.zm'], ['Employer portal', 'https://enhima.nhima.co.zm']]},
+  {n:'WCFCB', full:'Workers\u2019 Compensation Fund Control Board', what:'Compensation for workers hurt or made ill at work. Every employer of workers registers and pays an annual assessment.',
+    links:[['WCFCB website', 'https://www.workers.com.zm/']]},
+  {n:'Lusaka City Council', full:'Lusaka City Council', what:'Business levy, health permit and fire certificate for your shop or office. Council payments run on ZamPortal. If you trade from another town, use that town\u2019s council.',
+    links:[['ZamPortal (council services)', 'https://eservices.gov.zm/'], ['Council website', 'https://www.lcc.gov.zm/']]},
+  {n:'ZABS', full:'Zambia Bureau of Standards', what:'Standards and product certification. Ask them whether your perfumes need a test or a standards mark.',
+    links:[['ZABS website', 'https://www.zabs.org.zm/']]},
+  {n:'CCPC', full:'Competition and Consumer Protection Commission', what:'Consumer protection and fair trading: complaints, misleading adverts and unfair trade practices.',
+    links:[['CCPC website', 'https://www.ccpc.org.zm/']]},
+  {n:'ZDA', full:'Zambia Development Agency', what:'Guidance on starting and growing a business, business licences and investment support.',
+    links:[['ZDA website', 'https://www.zda.org.zm/']]}
+];
+const CMP_PRESETS = [
+  {k:'inc', title:'Certificate of incorporation or registration', agency:'PACRA', note:'Proof that the business is registered.'},
+  {k:'annret', title:'PACRA annual return', agency:'PACRA', note:'Keep the filing receipt each year.'},
+  {k:'tpin', title:'TPIN certificate', agency:'ZRA', note:''},
+  {k:'tcc', title:'Tax clearance certificate', agency:'ZRA', note:'Needs renewing. Put the expiry date in "Next due or expires".'},
+  {k:'vat', title:'VAT registration certificate (if registered)', agency:'ZRA', note:''},
+  {k:'napsa', title:'NAPSA employer registration', agency:'NAPSA', note:'For staff you employ.'},
+  {k:'nhima', title:'NHIMA employer registration', agency:'NHIMA', note:'For staff you employ.'},
+  {k:'wcfcb', title:'Workers\u2019 compensation registration or clearance', agency:'WCFCB', note:'For staff you employ.'},
+  {k:'levy', title:'Business levy or trading licence', agency:'Lusaka City Council', note:'Renewed with the council.'},
+  {k:'health', title:'Health permit', agency:'Lusaka City Council', note:''},
+  {k:'fire', title:'Fire certificate', agency:'Lusaka City Council', note:''},
+  {k:'zabs', title:'ZABS certificate or test report (if needed)', agency:'ZABS', note:'Ask ZABS whether your products need one.'},
+  {k:'lease', title:'Shop or office lease', agency:'Landlord', note:''},
+  {k:'insure', title:'Insurance policy', agency:'Insurer', note:''}
+];
+const CMP_MAX = 350000; /* biggest file kept, as characters of data: about 260 KB of file */
+const cmpItems = () => Object.values(S.compliance || {}).filter(x => x.kind !== 'link');
+const cmpLinks = () => Object.values(S.compliance || {}).filter(x => x.kind === 'link').sort((a, b) => String(a.title || '').localeCompare(String(b.title || '')));
+const cmpStatus = it => { if (!it.due) return {k:'none', d:null}; const d = daysBetween(today(), it.due); return {k:d < 0 ? 'over' : d <= 30 ? 'soon' : 'ok', d}; };
+const cmpPill = it => { const s = cmpStatus(it), n = Math.abs(s.d || 0), p = n === 1 ? '' : 's';
+  return s.k === 'none' ? '<span class="pill">No due date</span>' : s.k === 'over' ? `<span class="pill bad">Overdue by ${n} day${p}</span>` : s.k === 'soon' ? `<span class="pill warn">${s.d === 0 ? 'Due today' : `Due in ${n} day${p}`}</span>` : `<span class="pill good">Valid</span>`; };
+const cmpUrl = u => { u = String(u || '').trim(); return u && !/^https?:\/\//i.test(u) ? 'https://' + u : u; };
+const cmpOpen = (label, url, cls = '') => `<a class="btn sm ${cls}" href="${esc(url)}" target="_blank" rel="noopener noreferrer">${esc(label)}</a>`;
+function cmpComplianceCard(){
+  if (!allowed('compliance')) return '';
+  const rows = cmpItems().filter(it => { const k = cmpStatus(it).k; return k === 'over' || k === 'soon'; }).sort((a, b) => String(a.due).localeCompare(String(b.due)));
+  if (!rows.length) return '';
+  const over = rows.filter(it => cmpStatus(it).k === 'over').length;
+  return `<div class="card"><h2>Compliance <span class="pill ${over ? 'bad' : 'warn'}">${rows.length}</span></h2><p class="hint">${over ? `${over} overdue. ` : ''}Licences and certificates that are overdue or due in the next 30 days.</p><ul class="list">${rows.slice(0, 4).map(it => `<li><span><b>${esc(it.title)}</b> <span class="small mut">${esc(it.agency || '')}</span></span>${cmpPill(it)}</li>`).join('')}</ul><div class="actions"><a class="btn sm pri" href="#compliance">Open Compliance</a></div></div>`;
+}
+PAGES.compliance = () => {
+  const items = cmpItems().sort((a, b) => (a.due ? 0 : 1) - (b.due ? 0 : 1) || String(a.due || '').localeCompare(String(b.due || '')) || String(a.title || '').localeCompare(String(b.title || '')));
+  const over = items.filter(x => cmpStatus(x).k === 'over').length, soon = items.filter(x => cmpStatus(x).k === 'soon').length, have = new Set(items.map(x => x.preset).filter(Boolean)), co = coInfo(), mine = cmpLinks();
+  const num1 = (l, v) => `<li><span>${l}</span><b>${v ? esc(v) : '<span class="mut">Not added yet</span>'}</b></li>`;
+  return head('Compliance', 'Official websites, your licences and certificates, and when each one is due.', btn('+ Add a document or licence', 'cmpAdd', {}, 'pri') + btn('+ Add a link', 'cmpLinkAdd'))
+    + `<div class="tiles">${tile('Documents saved', int(items.length), `${items.filter(x => x.hasFile).length} with a file`)}${tile('Due in 30 days', int(soon), 'check these soon', soon > 0)}${tile('Overdue', int(over), over ? 'renew these now' : 'none', over > 0)}</div>`
+    + `<div class="card"><h2>Your documents and licences</h2>` + (items.length ? `<ul class="list">${items.map(it => `<li class="cmp-it"><div><b>${esc(it.title)}</b> ${cmpPill(it)}<div class="small mut">${[it.agency, it.ref ? 'No. ' + it.ref : '', it.issued ? 'Issued ' + fmtDate(it.issued) : '', it.due ? 'Due or expires ' + fmtDate(it.due) : ''].filter(Boolean).map(esc).join(' · ')}</div>${it.note ? `<div class="small">${esc(it.note)}</div>` : ''}${it.hasFile ? `<div class="small mut">File: ${esc(it.fileName || 'saved')}</div>` : ''}</div>
+      <div class="actions">${it.hasFile && /^image\//.test(it.fileType || '') ? btn('View', 'cmpView', {id:it.id}, 'sm') : ''}${it.hasFile ? btn('Download', 'cmpDl', {id:it.id}, 'sm') : ''}${it.link ? cmpOpen('Open link', cmpUrl(it.link), '') : ''}${btn('Edit', 'cmpEdit', {id:it.id}, 'sm ghost')}${btn('Delete', 'cmpDel', {id:it.id}, 'sm ghost')}</div></li>`).join('')}</ul>`
+      : '<p class="hint">Nothing saved yet. Tap "Add" next to a document below, or use "+ Add a document or licence".</p>') + `</div>`
+    + `<div class="card"><h2>Common documents to keep</h2><p class="hint">Tap Add to save one with its number, dates and a photo or PDF. Ask each agency which of these apply to your business.</p><ul class="list">${CMP_PRESETS.map(p => `<li class="cmp-it"><div><b>${esc(p.title)}</b><div class="small mut">${esc(p.agency)}</div></div><div class="actions">${have.has(p.k) ? '<span class="pill good">Saved</span>' : btn('Add', 'cmpAdd', {k:p.k}, 'sm')}</div></li>`).join('')}</ul></div>`
+    + `<div class="card"><h2>Official websites</h2><p class="hint">Each button opens the agency in a new tab. Sign-ins are on their own websites; nothing is stored here.</p><div class="cmp-grid">${CMP_AGENCIES.map(a => `<div class="cmp-ag"><h3>${esc(a.n)}</h3><div class="small mut">${esc(a.full)}</div><div class="small">${esc(a.what)}</div>${a.tel || a.mail ? `<div class="small mut">${[a.tel ? 'Call ' + esc(a.tel) : '', a.mail ? esc(a.mail) : ''].filter(Boolean).join(' · ')}</div>` : ''}<div class="actions">${a.links.map(([l, u], i) => cmpOpen(l, u, i ? 'ghost' : 'pri')).join('')}</div></div>`).join('')}</div></div>`
+    + `<div class="card"><h2>Your business numbers</h2><ul class="list">${num1('Registered name', co.legalName || bizName())}${num1('PACRA registration number', co.pacraNo)}${num1('Date of registration', co.regDate ? fmtDate(co.regDate) : '')}${num1('ZRA TPIN', co.tpin)}${num1('Tax status', co.taxStatus)}</ul><div class="actions"><a class="btn sm" href="#company">Edit in Company profile</a></div></div>`
+    + `<div class="card"><h2>Your own links</h2>` + (mine.length ? `<ul class="list">${mine.map(l => `<li class="cmp-it"><div><b>${esc(l.title)}</b>${l.note ? `<div class="small mut">${esc(l.note)}</div>` : ''}</div><div class="actions">${cmpOpen('Open', cmpUrl(l.url), 'pri')}${btn('Edit', 'cmpLinkEdit', {id:l.id}, 'sm ghost')}${btn('Delete', 'cmpDel', {id:l.id}, 'sm ghost')}</div></li>`).join('')}</ul>` : '<p class="hint">Add any other website you use, such as a Google Drive folder with your certificates.</p>') + `</div>`
+    + `<p class="hint">Links are to each agency\u2019s own websites. Requirements and due dates are set by the agencies and can change, so confirm with them. The due dates on this page are only the ones you enter.</p>`;
+};
+function cmpForm(id, pk){
+  const pre = CMP_PRESETS.find(p => p.k === pk), it = id ? S.compliance[id] : null, v = it || (pre ? {title:pre.title, agency:pre.agency, note:pre.note, preset:pre.k} : {}), fileOld = it && it.hasFile;
+  let fData = '', fName = '', fType = '';
+  modal(it ? 'Edit document' : 'Add a document or licence',
+    `<label for="f-ct">What is it?<input id="f-ct" name="title" value="${esc(v.title || '')}" placeholder="e.g. Tax clearance certificate" required></label>
+    <div class="grid2"><label for="f-ca">Agency or issuer<input id="f-ca" name="agency" list="cmp-ag" value="${esc(v.agency || '')}" placeholder="e.g. ZRA"><datalist id="cmp-ag">${CMP_AGENCIES.map(a => `<option value="${esc(a.n)}">`).join('')}</datalist></label><label for="f-cr">Number on it<input id="f-cr" name="ref" value="${esc(v.ref || '')}" placeholder="certificate or reference number"></label></div>
+    <div class="grid2"><label for="f-ci">Date issued<input id="f-ci" type="date" name="issued" value="${esc(v.issued || '')}"></label><label for="f-cd">Next due or expires<input id="f-cd" type="date" name="due" value="${esc(v.due || '')}"></label></div>
+    <label for="f-cl">Link (optional)<input id="f-cl" name="link" value="${esc(v.link || '')}" placeholder="e.g. a Google Drive link to the full file"></label>
+    <label for="f-cn">Notes<textarea id="f-cn" name="note" rows="2">${esc(v.note || '')}</textarea></label>
+    <div class="cmp-file"><label class="btn sm pri pf-pick" for="f-cfile">${fileOld ? 'Replace file' : 'Attach photo or PDF'}</label><input id="f-cfile" class="pf-file" name="cfile" type="file" accept="image/*,application/pdf" aria-label="Attach a photo or PDF"><span id="cf-note" class="small mut">${fileOld ? esc('Saved: ' + (it.fileName || 'file')) : 'Optional. Small files only (about 250 KB). For bigger ones, save a link above.'}</span></div>
+    ${fileOld ? '<label class="check"><input type="checkbox" name="rmfile"> Remove the saved file</label>' : ''}`,
+    async d => {
+      const title = String(d.title || '').trim(); if (!title) throw Error('Enter what the document is.');
+      if (d.issued && d.due && d.due < d.issued) throw Error('The due date is before the date issued.');
+      const nid = (it && it.id) || uid(), rec = {...(it || {}), id:nid, kind:'item', title, agency:String(d.agency || '').trim(), ref:String(d.ref || '').trim(), issued:d.issued || '', due:d.due || '', link:cmpUrl(d.link), note:String(d.note || '').trim(), preset:(it && it.preset) || (pre && pre.k) || ''};
+      if (fData) { await put('cfiles', {id:nid, name:fName, type:fType, data:fData}); rec.hasFile = true; rec.fileName = fName; rec.fileType = fType; }
+      else if (d.rmfile && it) { rec.hasFile = false; delete rec.fileName; delete rec.fileType; if (S.cfiles[nid]) await del('cfiles', nid); }
+      await put('compliance', rec); toast(it ? 'Saved' : 'Document added');
+    }, {label:it ? 'Save changes' : 'Save', nofocus:!!it});
+  const inp = $('#f-cfile'), note = $('#cf-note');
+  if (inp) inp.addEventListener('change', async () => {
+    const f = inp.files[0]; if (!f) return; fData = ''; note.classList.remove('bad');
+    try {
+      if (/^image\//.test(f.type)) { fData = await shrinkImage(f, 1500, CMP_MAX); fType = 'image/jpeg'; fName = (f.name.replace(/\.[^.]*$/, '') || 'photo') + '.jpg'; }
+      else if (f.type === 'application/pdf' || /\.pdf$/i.test(f.name)) {
+        fData = await new Promise((res, rej) => { const r = new FileReader(); r.onerror = () => rej(Error('Could not read that file.')); r.onload = () => res(String(r.result)); r.readAsDataURL(f); });
+        fData = fData.replace(/^data:[^;,]*/, 'data:application/pdf'); fType = 'application/pdf'; fName = f.name;
+      } else throw Error('Choose a photo or a PDF.');
+      if (fData.length > CMP_MAX) { const kb = Math.round(f.size / 1024); fData = ''; inp.value = ''; throw Error(`That file is too big (${kb} KB). Keep it in Google Drive and paste the link above instead, or send a smaller photo.`); }
+      note.textContent = `Ready: ${fName}. It is saved when you tap Save.`;
+    } catch(e) { fData = ''; inp.value = ''; note.classList.add('bad'); note.textContent = e.message || 'Could not read that file.'; }
+  });
+}
+function cmpLinkForm(id){
+  const l = id ? S.compliance[id] : {};
+  modal(id ? 'Edit link' : 'Add a link', `<label for="f-ln">Name<input id="f-ln" name="title" value="${esc(l.title || '')}" placeholder="e.g. Certificates folder on Google Drive" required></label><label for="f-lu">Website address<input id="f-lu" name="url" value="${esc(l.url || '')}" placeholder="https://" required></label><label for="f-lo">Note (optional)<input id="f-lo" name="note" value="${esc(l.note || '')}"></label>`,
+    async d => { const url = cmpUrl(d.url); if (!/^https?:\/\/[^\s.]+\.[^\s]+$/i.test(url)) throw Error('Enter a website address, like https://example.com'); await put('compliance', {...l, kind:'link', title:String(d.title).trim(), url, note:String(d.note || '').trim()}); toast('Link saved'); }, {label:'Save'});
+}
+function cmpDownload(id){
+  const f = S.cfiles[id], it = S.compliance[id]; if (!f || !f.data) return toast('There is no file saved for this one.', true);
+  const m = /^data:([^;,]+)(?:;base64)?,([\s\S]*)$/.exec(f.data); if (!m) return toast('That file could not be opened.', true);
+  const bin = atob(m[2]), u = new Uint8Array(bin.length); for (let i = 0; i < bin.length; i++) u[i] = bin.charCodeAt(i);
+  saveFile(f.name || ((it && it.title) || 'document') + (m[1] === 'application/pdf' ? '.pdf' : '.jpg'), new Blob([u], {type:m[1]}));
+}
+Object.assign(ACT, {
+  cmpAdd: d => cmpForm('', d.k), cmpEdit: d => cmpForm(d.id), cmpLinkAdd: () => cmpLinkForm(''), cmpLinkEdit: d => cmpLinkForm(d.id),
+  cmpDl: d => cmpDownload(d.id),
+  cmpView: d => { const f = S.cfiles[d.id], it = S.compliance[d.id]; if (!f || !f.data) return toast('There is no file saved for this one.', true); modal(it ? it.title : 'Document', `<img src="${f.data}" alt="${esc(it ? it.title : 'Document')}" style="max-width:100%;border-radius:10px;border:1px solid var(--line)"><div class="actions" style="margin-top:10px">${btn('Download', 'cmpDl', {id:d.id}, 'sm')}</div>`, null, {wide:true, nofocus:true}); },
+  cmpDel: d => { const it = S.compliance[d.id]; if (!it) return; confirmBox(`Delete <b>${esc(it.title)}</b>${it.hasFile ? ' and its saved file' : ''}? This cannot be undone.`, async () => { if (it.hasFile && S.cfiles[d.id]) await del('cfiles', d.id); await del('compliance', d.id); toast('Deleted'); }, 'Delete'); }
+});
+
+/* ======================= 2.30: Google Drive backup and newer-copy check ======================= */
+const DRV_SCRIPT = "// Infinity Fragrances: Google Drive backup receiver.\n// It runs under YOUR Google account and keeps encrypted copies of your hub in a Drive folder.\n//\n// STEP 1: change the code on the next line to your own secret code (at least 8 letters or numbers).\n// Type the same code into the hub later. Keep it safe: you need it on a new device.\nvar ACCESS_CODE = 'CHANGE-THIS-CODE';\n\nvar FOLDER = 'Infinity Fragrances Backups';\n\n// STEP 2: choose \"authorize\" in the function list above and press Run once, then tap Allow.\nfunction authorize() {\n  DriveApp.getRootFolder();\n  return 'Allowed';\n}\n\nfunction root_() {\n  var it = DriveApp.getFoldersByName(FOLDER);\n  return it.hasNext() ? it.next() : DriveApp.createFolder(FOLDER);\n}\n\nfunction sub_(parent, name, create) {\n  var it = parent.getFoldersByName(name);\n  if (it.hasNext()) return it.next();\n  return create ? parent.createFolder(name) : null;\n}\n\nfunction safe_(s) {\n  return String(s).replace(/[^A-Za-z0-9_-]/g, '');\n}\n\nfunction out_(o) {\n  return ContentService.createTextOutput(JSON.stringify(o)).setMimeType(ContentService.MimeType.JSON);\n}\n\nfunction hex_(bytes) {\n  var s = '';\n  for (var i = 0; i < bytes.length; i++) {\n    var b = (bytes[i] + 256) % 256;\n    s += (b < 16 ? '0' : '') + b.toString(16);\n  }\n  return s;\n}\n\nfunction write_(folder, name, text) {\n  var old = folder.getFilesByName(name);\n  while (old.hasNext()) old.next().setTrashed(true);\n  folder.createFile(name, text);\n}\n\n// Keeps the 6 newest copies, plus the newest copy of each day for the last 30 days.\nfunction prune_(root) {\n  var list = [];\n  var it = root.getFolders();\n  while (it.hasNext()) {\n    var f = it.next();\n    list.push({name: f.getName(), folder: f});\n  }\n  list.sort(function (a, b) { return a.name < b.name ? 1 : a.name > b.name ? -1 : 0; });\n  var cut = new Date(new Date().getTime() - 30 * 86400000);\n  var cutDay = Utilities.formatDate(cut, 'UTC', 'yyyyMMdd');\n  var seen = {};\n  for (var i = 0; i < list.length; i++) {\n    var day = list[i].name.slice(0, 8);\n    var first = !seen[day];\n    seen[day] = true;\n    var keep = i < 6 || (first && day >= cutDay);\n    if (!keep) list[i].folder.setTrashed(true);\n  }\n}\n\nfunction doGet() {\n  return out_({ok: true, hello: 'Your Infinity Fragrances backup link is working. Now paste this link into the hub.'});\n}\n\nfunction doPost(e) {\n  try {\n    var q = JSON.parse(e.postData.contents);\n    if (ACCESS_CODE.length < 8 || ACCESS_CODE === 'CHANGE-THIS-CODE') {\n      return out_({ok: false, error: 'Open the script and put your own secret code on the ACCESS_CODE line first, then deploy it again.'});\n    }\n    var want = hex_(Utilities.computeDigest(Utilities.DigestAlgorithm.SHA_256, 'auth:' + ACCESS_CODE, Utilities.Charset.UTF_8));\n    if (q.auth !== want) return out_({ok: false, error: 'auth'});\n    var root = root_();\n\n    if (q.a === 'ping') return out_({ok: true});\n\n    if (q.a === 'put') {\n      var f = sub_(root, safe_(q.id), true);\n      write_(f, 'p' + Number(q.i), String(q.data));\n      return out_({ok: true});\n    }\n\n    if (q.a === 'done') {\n      var lock = LockService.getScriptLock();\n      lock.waitLock(30000);\n      try {\n        var folder = sub_(root, safe_(q.id), false);\n        if (!folder) return out_({ok: false, error: 'Nothing was uploaded for that copy. Try again.'});\n        for (var i = 0; i < q.meta.parts; i++) {\n          if (!folder.getFilesByName('p' + i).hasNext()) return out_({ok: false, error: 'Part ' + i + ' did not arrive. Try again.'});\n        }\n        var meta = JSON.stringify(q.meta);\n        write_(folder, 'meta.json', meta);\n        write_(root, 'latest.json', meta);\n        prune_(root);\n      } finally {\n        lock.releaseLock();\n      }\n      return out_({ok: true});\n    }\n\n    if (q.a === 'latest') {\n      var l = root.getFilesByName('latest.json');\n      if (!l.hasNext()) return out_({ok: true, meta: null});\n      return out_({ok: true, meta: JSON.parse(l.next().getBlob().getDataAsString())});\n    }\n\n    if (q.a === 'part') {\n      var pf = sub_(root, safe_(q.id), false);\n      if (!pf) return out_({ok: false, error: 'That copy is no longer on Drive.'});\n      var pit = pf.getFilesByName('p' + Number(q.i));\n      if (!pit.hasNext()) return out_({ok: false, error: 'Part ' + q.i + ' is missing on Drive.'});\n      return out_({ok: true, data: pit.next().getBlob().getDataAsString()});\n    }\n\n    return out_({ok: false, error: 'Unknown request.'});\n  } catch (err) {\n    return out_({ok: false, error: String(err && err.message ? err.message : err)});\n  }\n}\n";
+const DRV = {busy:false, tick:false, meta:null, newer:null, err:'', checkedAt:''};
+const drvCfg = () => ({url:String(S.settings.driveUrl || '').trim(), code:String(S.settings.driveCode || '')});
+const drvOn = () => { const c = drvCfg(); return !!(c.url && c.code); };
+const drvAllowed = () => allowed('setup') && FB_ROLE !== 'manager';
+const drvLast = () => { try { return JSON.parse(localStorage.getItem('if-drive') || '{}'); } catch(e) { return {}; } };
+const drvLastSet = o => { try { localStorage.setItem('if-drive', JSON.stringify({...drvLast(), ...o})); } catch(e) {} };
+function drvStamp(){ let m = ''; for (const c of COLS) { if (c === 'logs') continue; for (const r of Object.values(S[c] || {})) { const u = r.updatedAt || ''; if (u > m) m = u; } } return m; }
+const drvHasData = () => Object.keys(S.products || {}).length > 0 || Object.keys(S.resellers || {}).length > 0 || Object.keys(S.moves || {}).length > 0;
+const b64e = u8 => { let s = ''; for (let i = 0; i < u8.length; i += 0x8000) s += String.fromCharCode.apply(null, u8.subarray(i, i + 0x8000)); return btoa(s); };
+const b64d = t => { const s = atob(t), u = new Uint8Array(s.length); for (let i = 0; i < s.length; i++) u[i] = s.charCodeAt(i); return u; };
+async function drvKey(code, salt){ const base = await crypto.subtle.importKey('raw', new TextEncoder().encode('enc:' + code), 'PBKDF2', false, ['deriveKey']); return crypto.subtle.deriveKey({name:'PBKDF2', salt, iterations:150000, hash:'SHA-256'}, base, {name:'AES-GCM', length:256}, false, ['encrypt', 'decrypt']); }
+async function drvGzip(u8){ if (typeof CompressionStream === 'undefined') return null; return new Uint8Array(await new Response(new Blob([u8]).stream().pipeThrough(new CompressionStream('gzip'))).arrayBuffer()); }
+async function drvGunzip(u8){ return new Uint8Array(await new Response(new Blob([u8]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer()); }
+async function drvCall(body, cfg){
+  const c = cfg || drvCfg(), ac = new AbortController(), tm = setTimeout(() => ac.abort(), 90000); let r;
+  try { r = await fetch(c.url, {method:'POST', headers:{'Content-Type':'text/plain;charset=utf-8'}, body:JSON.stringify({...body, auth:await sha('auth:' + c.code)}), redirect:'follow', signal:ac.signal}); }
+  catch(e) { throw Error(ac.signal.aborted ? 'Google Drive took too long to answer. Try again on a better connection.' : 'Could not reach Google. Check your internet connection.'); }
+  finally { clearTimeout(tm); }
+  const t = await r.text(); let j; try { j = JSON.parse(t); } catch(e) { throw Error('Google did not answer as expected. Check that the link ends in /exec and that you deployed it for "Anyone".'); }
+  if (!j.ok) throw Error(j.error === 'auth' ? 'The access code does not match the one in your Google script.' : (j.error || 'Google Drive refused the request.'));
+  return j;
+}
+async function drvBackup(manual){
+  if (DRV.busy || !drvOn()) return; DRV.busy = true; DRV.err = ''; if (manual && route() === 'setup') render(true);
+  try {
+    if (!drvHasData()) throw Error('This device has no records yet, so there is nothing to save.');
+    const stamp = drvStamp(), txt = JSON.stringify({...snapshotData(), savedBy:'Infinity Fragrances Hub ' + APP_VERSION, savedAt:nowISO()}), raw = new TextEncoder().encode(txt);
+    let body = raw, gz = false; try { const g = await drvGzip(raw); if (g) { body = g; gz = true; } } catch(e) {}
+    const salt = crypto.getRandomValues(new Uint8Array(16)), iv = crypto.getRandomValues(new Uint8Array(12)), key = await drvKey(drvCfg().code, salt);
+    const enc = b64e(new Uint8Array(await crypto.subtle.encrypt({name:'AES-GCM', iv}, key, body))), SZ = 900000, n = Math.max(1, Math.ceil(enc.length / SZ));
+    const dev = DESK ? DEV_LABEL : 'Online', id = nowISO().replace(/[-:.TZ]/g, '').slice(0, 14) + '-' + dev.replace(/\W/g, '');
+    for (let i = 0; i < n; i++) await drvCall({a:'put', id, i, data:enc.slice(i * SZ, (i + 1) * SZ)});
+    const meta = {id, at:nowISO(), stamp, device:dev, dev:devId(), version:APP_VERSION, records:COLS.reduce((t, c) => t + Object.keys(S[c] || {}).length, 0), parts:n, gz, salt:b64e(salt), iv:b64e(iv), size:enc.length};
+    await drvCall({a:'done', id, meta});
+    drvLastSet({at:meta.at, stamp, id}); DRV.meta = meta; DRV.newer = null;
+    if (manual) toast('Copy saved to Google Drive');
+  } catch(e) { DRV.err = e.message || String(e); if (manual) toast('Google Drive backup failed: ' + DRV.err, true); }
+  DRV.busy = false; if (route() === 'setup') render(true);
+}
+async function drvCheck(manual){
+  if (!drvOn()) return; const was = DRV.newer ? DRV.newer.id : '', wasErr = DRV.err;
+  try {
+    const j = await drvCall({a:'latest'}), m = j.meta || null; DRV.meta = m; DRV.err = ''; DRV.checkedAt = nowISO();
+    DRV.newer = m && m.stamp && m.stamp > drvStamp() && m.id !== drvLast().skip ? m : null;
+    if (manual) toast(!m ? 'Nothing is saved on Drive yet.' : DRV.newer ? 'A newer copy is waiting on Google Drive.' : 'This device is up to date with Google Drive.');
+  } catch(e) { DRV.err = e.message || String(e); if (manual) toast(DRV.err, true); }
+  if (manual || route() === 'setup' || was !== (DRV.newer ? DRV.newer.id : '') || wasErr !== DRV.err) render(true);
+}
+async function drvTick(){
+  if (!drvOn() || DRV.busy || DRV.tick || !drvAllowed() || MODE === 'connecting' || (MODE === 'live' && !allLoaded()) || (typeof navigator !== 'undefined' && navigator.onLine === false) || SYNC.busy) return;
+  DRV.tick = true;
+  try {
+    await drvCheck(false); if (DRV.err || DRV.newer) return;
+    const mine = drvStamp(), m = DRV.meta, l = drvLast();
+    if (!drvHasData() || !mine || (m && m.stamp && mine <= m.stamp)) return;
+    if (l.at && Date.now() - new Date(l.at) < 2 * 3600000) return;
+    await drvBackup(false);
+  } finally { DRV.tick = false; }
+}
+async function drvFetch(m){
+  let enc = ''; for (let i = 0; i < num(m.parts); i++) enc += (await drvCall({a:'part', id:m.id, i})).data;
+  let u8; try { u8 = new Uint8Array(await crypto.subtle.decrypt({name:'AES-GCM', iv:b64d(m.iv)}, await drvKey(drvCfg().code, b64d(m.salt)), b64d(enc))); }
+  catch(e) { throw Error('That copy could not be opened. The access code on this device may not be the one used when it was saved.'); }
+  if (m.gz) u8 = await drvGunzip(u8);
+  const o = JSON.parse(new TextDecoder().decode(u8)); if (!o || !o.moves || !o.resellers) throw Error('That copy does not look like hub records.'); return o;
+}
+function drvDiff(o){
+  const add = [], upd = []; for (const c of COLS) for (const [id, v] of Object.entries(o[c] || {})) { const cur = S[c] && S[c][id]; if (!cur) add.push([c, id]); else if (String(v.updatedAt || '') > String(cur.updatedAt || '')) upd.push([c, id]); }
+  return {add, upd};
+}
+async function drvApply(o, diff){
+  const fresh = !drvHasData();
+  for (const [c, id] of diff.add.concat(diff.upd)) {
+    const rec = {...o[c][id], id}; S[c][id] = rec; syncPush(c, rec);
+    if (DB) { const {id:_x, ...bd} = rec; DB.collection(c).doc(id).set(clean(bd)).catch(() => {}); }
+  }
+  schedule(); saveLocal();
+  if (fresh && o.settings) { const {driveUrl, driveCode, ...rest} = o.settings; try { await putSettings(rest); } catch(e) {} }
+  drvLastSet({stamp:drvStamp()}); DRV.newer = null; render(true);
+}
+async function drvLoad(){
+  const m = DRV.newer || DRV.meta; if (!m) return toast('There is no copy on Google Drive yet.', true);
+  toast('Opening the copy from Google Drive…'); let o; try { o = await drvFetch(m); } catch(e) { return toast(e.message || 'Could not open the copy.', true); }
+  const d = drvDiff(o);
+  if (!d.add.length && !d.upd.length) { DRV.newer = null; drvLastSet({stamp:drvStamp()}); render(true); return toast('This device already has everything that is on Google Drive.'); }
+  confirmBox(`Load the Google Drive copy saved ${esc(fmtDateTime(m.at))} from ${esc(m.device || 'another device')}? It has <b>${d.add.length}</b> record${d.add.length === 1 ? '' : 's'} that this device does not have and <b>${d.upd.length}</b> newer version${d.upd.length === 1 ? '' : 's'}. Anything that is newer on this device is kept.`, async () => { await drvApply(o, d); toast(`Loaded ${d.add.length + d.upd.length} records from Google Drive`); }, 'Load it');
+}
+function driveBanner(){
+  const m = DRV.newer; if (!m || !drvOn() || !drvAllowed()) return '';
+  return `<div class="card" style="border-left:5px solid var(--gold)"><b>A newer copy of your records is on Google Drive.</b><div class="small mut">Saved ${esc(fmtDateTime(m.at))} from ${esc(m.device || 'another device')}. Load it to bring this device up to date.</div><div class="actions">${btn('Load it', 'drvLoad', {}, 'sm pri')}${btn('Not now', 'drvSkip', {}, 'sm ghost')}</div></div>`;
+}
+function drvCard(){
+  if (!allowed('setup') || FB_ROLE === 'manager') return '';
+  if (!drvOn()) return `<div class="card"><h2>Google Drive backup</h2><p class="hint">Keeps an encrypted copy of all your records in your own Google Drive and checks it for newer copies. When you change phone or computer, the new one finds the latest copy and offers to load it. One-time setup, about 10 minutes (easier on a computer).</p><div class="actions">${btn('Set up Google Drive backup', 'drvSetup', {}, 'pri')}</div></div>`;
+  const m = DRV.meta, l = drvLast();
+  return `<div class="card"><h2>Google Drive backup <span class="pill ${DRV.err ? 'bad' : 'good'}">${DRV.err ? 'Problem' : 'On'}</span></h2>
+    <p>Latest copy on Drive: <b>${m ? esc(fmtDateTime(m.at)) + ' · ' + esc(m.device || '') : DRV.checkedAt ? 'none yet' : 'checking…'}</b></p>
+    <p>Saved from this device: <b>${l.at ? esc(fmtDateTime(l.at)) : 'not yet'}</b></p>
+    ${DRV.newer ? '<p class="small"><b>A newer copy is waiting on Drive.</b> Tap "Load from Drive".</p>' : ''}${DRV.err ? `<p class="small neg">${esc(DRV.err)}</p>` : ''}
+    <div class="actions">${btn(DRV.busy ? 'Working…' : 'Save a copy now', 'drvNow', {}, 'pri')}${btn('Check Drive now', 'drvCheckNow')}${m ? btn('Load from Drive…', 'drvLoad') : ''}${btn('Change setup', 'drvSetup', {}, 'ghost')}${btn('Turn off', 'drvOff', {}, 'ghost')}</div>
+    <p class="hint">The app saves a copy about every 2 hours when something has changed and checks Drive each time you open it. Copies are encrypted on this device before they leave it. Keep your link and access code safe: on a new device you may have to type them in.</p></div>`;
+}
+function drvSetupForm(){
+  const c = drvCfg();
+  modal('Google Drive backup', `<details ${drvOn() ? '' : 'open'}><summary><b>First time? Set up your Google script</b></summary><ol class="small" style="padding-left:18px;line-height:1.5">
+    <li>On a computer, sign in to Google and open <b>script.google.com</b>, then tap <b>New project</b>.</li>
+    <li>Delete the code that is there. Tap <b>Copy the script</b> below and paste it in.</li>
+    <li>On the line that says <b>ACCESS_CODE</b>, replace CHANGE-THIS-CODE with your own secret code (8 or more letters or numbers). Save with the disk icon.</li>
+    <li>In the function list at the top choose <b>authorize</b>, press <b>Run</b>, and tap <b>Allow</b>. If Google says the app is not verified, tap <b>Advanced</b>, then <b>Go to … (unsafe)</b>. It is your own script, so this is safe.</li>
+    <li>Press <b>Deploy</b>, then <b>New deployment</b>. Choose the gear and <b>Web app</b>. Set <b>Execute as: Me</b> and <b>Who has access: Anyone</b>. Press Deploy and copy the <b>Web app URL</b>.</li>
+    <li>Paste the URL and your secret code in the boxes below and tap Save.</li></ol>
+    <textarea id="drv-script" readonly rows="6" style="width:100%;font-family:monospace;font-size:11px" aria-label="Google script">${esc(DRV_SCRIPT)}</textarea><div class="actions" style="margin:6px 0 12px">${btn('Copy the script', 'drvCopy', {}, 'sm')}</div></details>
+    <label for="f-du">Web app URL<input id="f-du" name="url" value="${esc(c.url)}" placeholder="https://script.google.com/macros/s/…/exec" required></label>
+    <label for="f-dc">Secret code (the same one you put in the script)<input id="f-dc" name="code" value="${esc(c.code)}" autocomplete="off" required></label>`,
+    async d => {
+      const url = String(d.url || '').trim(), code = String(d.code || '').trim();
+      if (!/^https:\/\/script\.google\.com\/macros\/s\/[^\s]+\/exec$/.test(url)) throw Error('The link should look like https://script.google.com/macros/s/…/exec');
+      if (code.length < 8) throw Error('Use a secret code of at least 8 letters or numbers.');
+      await drvCall({a:'ping'}, {url, code});
+      await putSettings({driveUrl:url, driveCode:code}); DRV.err = ''; DRV.meta = null; DRV.newer = null;
+      toast('Connected to Google Drive. Saving your first copy…'); setTimeout(async () => { await drvCheck(false); if (!DRV.newer) await drvBackup(true); }, 400);
+    }, {label:'Save and connect', wide:true, nofocus:true});
+}
+Object.assign(ACT, {
+  drvSetup: () => drvSetupForm(), drvNow: () => drvBackup(true), drvCheckNow: () => drvCheck(true), drvLoad: () => drvLoad(),
+  drvSkip: () => { if (DRV.newer) drvLastSet({skip:DRV.newer.id}); DRV.newer = null; render(true); },
+  drvOff: () => confirmBox('Turn off Google Drive backup on all your devices? The copies already on Drive are kept.', async () => { await putSettings({driveUrl:'', driveCode:''}); DRV.meta = null; DRV.newer = null; DRV.err = ''; toast('Google Drive backup is off'); }, 'Turn off'),
+  drvCopy: () => { const t = $('#drv-script'); if (!t) return; t.focus(); t.select(); let ok = false; try { ok = document.execCommand('copy'); } catch(e) {} if (ok) return toast('Script copied'); if (navigator.clipboard) navigator.clipboard.writeText(t.value).then(() => toast('Script copied'), () => toast('Press and hold the text to copy it.', true)); else toast('Press and hold the text to copy it.', true); }
+});
+setTimeout(drvTick, 40000); setInterval(drvTick, 15 * 60000);
+window.addEventListener('online', () => setTimeout(drvTick, 3000));
+document.addEventListener('visibilitychange', () => { if (!document.hidden) setTimeout(drvTick, 2500); });
 
 /* ---- events ---- */
 Object.assign(ACT, {

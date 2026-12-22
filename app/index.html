@@ -1668,7 +1668,7 @@ function render(force){
   const ae = document.activeElement, fid = ae && ae.id && $('#main').contains(ae) ? ae.id : null;
   const sel = fid && 'selectionStart' in ae ? [ae.selectionStart, ae.selectionEnd] : null;
   const C = compute();
-  let html = `<div class="mobile-brand"><img src="${LOGO}" alt="">Infinity Fragrances</div><div class="banner" id="banner">${esc(UI.banner || '')}</div>`;
+  let html = `<div class="mobile-brand"><img src="${LOGO}" alt="">Infinity Fragrances</div><div class="banner" id="banner">${esc(UI.banner || '')}</div>${driveBanner()}`;
   const ready = !(MODE === 'live' && !allLoaded());
   if (MODE === 'desktop' && !Object.keys(S.products).length && !Object.keys(S.resellers).length) html += `<div class="card" style="border-color:var(--gold)"><h2>Welcome to the ${DEV_LABEL} version</h2><p>Bring your records from the online hub: in the online hub open Settings &amp; backup and tap <b>Download offline copy</b>, then choose that file here.</p><div class="actions"><label class="btn pri" for="f-import" style="display:inline-block;color:var(--accent-ink)">Get records from online hub…<input id="f-import" type="file" accept=".html,.htm,.json" hidden></label>${btn('Start with an empty hub', 'deskFresh', {}, 'ghost')}</div></div>`;
   else if (MODE === 'desktop' && BASE && r !== 'pos' && !SYNC.on && !syncCfg().on) { const x = offlineChanges(); if (x.n) html += `<div class="card" style="display:flex;gap:12px;align-items:center;justify-content:space-between;flex-wrap:wrap;padding:10px 16px;border-color:var(--gold)"><span class="small"><b>${x.n} change${x.n === 1 ? '' : 's'}</b> on this ${DEV_NAME} not yet sent to the online hub.</span>${btn('Send changes', 'saveOffline', {}, 'sm')}</div>`; }
@@ -2705,8 +2705,9 @@ function fixNumbers(o){
 }
 
 /* ======================= Version 2.0 ======================= */
-const APP_VERSION = '2.29.0';
+const APP_VERSION = '2.30.0';
 const CHANGELOG = [
+  ['2.30.0', '22 Dec 2026', ['New: Google Drive backup. The hub saves an encrypted copy of all your records to your own Google Drive (about every 2 hours when something changed) and checks Drive each time you open it. On a new phone or computer it offers to load the latest copy. Set it up in Settings & backup', 'Copies are encrypted on your device with your secret code before they leave it. The 6 newest copies and one per day for 30 days are kept']],
   ['2.29.0', '22 Dec 2026', ['New: Compliance tab with links to PACRA, ZRA, NAPSA, NHIMA, WCFCB, the council, ZABS, CCPC and ZDA, each with what it is for', 'Save your licences and certificates with their number, dates and a photo or PDF. The page shows what is overdue or due in 30 days, and the dashboard shows a card when something needs attention', 'A checklist of common documents, your PACRA and TPIN numbers from the Company profile, and your own links (for example a Google Drive folder). Owner only by default']],
   ['2.28.0', '22 Dec 2026', ['New: reseller stock check. A reseller opens her link (or the app), taps "Check my stock", counts her bottles and sends it. You see the differences, save the check, and can charge missing bottles as sold. Tap "Ask for stock check" on a reseller to send her the request on WhatsApp', 'New: Slow stock page (Resellers menu) and a dashboard card list perfumes that have sat with a reseller for 30, 45, 60 or 90 days without selling, with a WhatsApp message and Return stock button for each reseller']],
   ['2.27.4', '11 Dec 2026', ['New: reseller sent money but no list? Tap Settle, type the money, then tap "No list? Pick the bottles from this money". The hub takes the oldest stock first, works out how many bottles that money covers after her commission, and fills them in for you. Any small leftover you choose: keep it as part-payment, or count the next bottle as sold with her still owing the rest. You check everything before saving']],
@@ -3203,7 +3204,7 @@ function licScreen(){
 /* ---------- settings cards for version 2 ---------- */
 function v2SettingsCards(){
   const st = S.settings, us = users();
-  return syncCard() + lookCard() + deviceCard() + updCard() + alertsCard() + cloudCard() + `<div class="card"><h2>Users &amp; PINs ${btn('+ Add user', 'userNew', {}, 'sm')}</h2>${us.length ? `<ul class="list">${us.map(u => `<li><span><b>${esc(u.name)}</b> · ${ROLES[u.role]}<div class="small mut">${ROLE_HELP[u.role]}</div>${u.role === 'manager' ? (u.loginUid ? `<div class="small"><span class="pill good">Own phone login: ${esc(u.login || '')}</span></div>` : '<div class="small mut">Can also get a login for their own phone.</div>') : ''}</span><span class="actions">${u.role === 'manager' ? (u.loginUid ? btn('New PIN', 'mgrAcc', {id:u.id}, 'sm ghost') + btn('Turn off login', 'mgrOff', {id:u.id}, 'sm ghost danger') : btn('Phone login', 'mgrAcc', {id:u.id}, 'sm pri')) : ''}${btn('Edit', 'userEdit', {id:u.id}, 'sm ghost')}</span></li>`).join('')}</ul>
+  return syncCard() + lookCard() + deviceCard() + updCard() + alertsCard() + cloudCard() + drvCard() + `<div class="card"><h2>Users &amp; PINs ${btn('+ Add user', 'userNew', {}, 'sm')}</h2>${us.length ? `<ul class="list">${us.map(u => `<li><span><b>${esc(u.name)}</b> · ${ROLES[u.role]}<div class="small mut">${ROLE_HELP[u.role]}</div>${u.role === 'manager' ? (u.loginUid ? `<div class="small"><span class="pill good">Own phone login: ${esc(u.login || '')}</span></div>` : '<div class="small mut">Can also get a login for their own phone.</div>') : ''}</span><span class="actions">${u.role === 'manager' ? (u.loginUid ? btn('New PIN', 'mgrAcc', {id:u.id}, 'sm ghost') + btn('Turn off login', 'mgrOff', {id:u.id}, 'sm ghost danger') : btn('Phone login', 'mgrAcc', {id:u.id}, 'sm pri')) : ''}${btn('Edit', 'userEdit', {id:u.id}, 'sm ghost')}</span></li>`).join('')}</ul>
       <div class="grid2" style="margin-top:10px"><label class="small" for="f-lockm">Lock after this many idle minutes (0 = never)<input id="f-lockm" type="number" min="0" max="240" value="${num(st.lockMinutes ?? 10)}"></label></div>` : '<p class="hint">No PIN lock yet. Add yourself as Admin first, then add your shop assistants as Cashiers. Everyone will then choose their name and enter a PIN to open the hub.</p>'}</div>
     <div class="card"><h2>Stock locations ${btn('+ Add location', 'locNew', {}, 'sm')}</h2><ul class="list">${locs().map(l => `<li><span>${esc(l.name)}${l.id === 'main' ? ' <span class="small mut">(main)</span>' : ''}${(st.posLoc || 'main') === l.id && multiLoc() ? ' <span class="pill acc">Point of sale</span>' : ''}</span><span class="actions">${multiLoc() ? btn('Use for POS', 'locPos', {id:l.id}, 'sm ghost') : ''}${btn('Rename', 'locEdit', {id:l.id}, 'sm ghost')}</span></li>`).join('')}</ul><p class="hint">Add a location if you keep stock in more than one place, e.g. a depot on the Copperbelt. Then choose the location when receiving, dispatching or moving stock.</p></div>
     <div class="card"><h2>Printing</h2><label class="small" for="f-rpaper">Receipt printer paper<select id="f-rpaper"><option value="80" ${(st.receiptPaper || '80') === '80' ? 'selected' : ''}>80 mm thermal roll</option><option value="58" ${st.receiptPaper === '58' ? 'selected' : ''}>58 mm thermal roll</option><option value="a4" ${st.receiptPaper === 'a4' ? 'selected' : ''}>A4 paper</option></select></label><p class="hint">Every document has a Print button. Dispatch notes, agreements, invoices and labels print on A4; receipts use the size above.</p></div>
@@ -9790,6 +9791,141 @@ Object.assign(ACT, {
   cmpView: d => { const f = S.cfiles[d.id], it = S.compliance[d.id]; if (!f || !f.data) return toast('There is no file saved for this one.', true); modal(it ? it.title : 'Document', `<img src="${f.data}" alt="${esc(it ? it.title : 'Document')}" style="max-width:100%;border-radius:10px;border:1px solid var(--line)"><div class="actions" style="margin-top:10px">${btn('Download', 'cmpDl', {id:d.id}, 'sm')}</div>`, null, {wide:true, nofocus:true}); },
   cmpDel: d => { const it = S.compliance[d.id]; if (!it) return; confirmBox(`Delete <b>${esc(it.title)}</b>${it.hasFile ? ' and its saved file' : ''}? This cannot be undone.`, async () => { if (it.hasFile && S.cfiles[d.id]) await del('cfiles', d.id); await del('compliance', d.id); toast('Deleted'); }, 'Delete'); }
 });
+
+/* ======================= 2.30: Google Drive backup and newer-copy check ======================= */
+const DRV_SCRIPT = "// Infinity Fragrances: Google Drive backup receiver.\n// It runs under YOUR Google account and keeps encrypted copies of your hub in a Drive folder.\n//\n// STEP 1: change the code on the next line to your own secret code (at least 8 letters or numbers).\n// Type the same code into the hub later. Keep it safe: you need it on a new device.\nvar ACCESS_CODE = 'CHANGE-THIS-CODE';\n\nvar FOLDER = 'Infinity Fragrances Backups';\n\n// STEP 2: choose \"authorize\" in the function list above and press Run once, then tap Allow.\nfunction authorize() {\n  DriveApp.getRootFolder();\n  return 'Allowed';\n}\n\nfunction root_() {\n  var it = DriveApp.getFoldersByName(FOLDER);\n  return it.hasNext() ? it.next() : DriveApp.createFolder(FOLDER);\n}\n\nfunction sub_(parent, name, create) {\n  var it = parent.getFoldersByName(name);\n  if (it.hasNext()) return it.next();\n  return create ? parent.createFolder(name) : null;\n}\n\nfunction safe_(s) {\n  return String(s).replace(/[^A-Za-z0-9_-]/g, '');\n}\n\nfunction out_(o) {\n  return ContentService.createTextOutput(JSON.stringify(o)).setMimeType(ContentService.MimeType.JSON);\n}\n\nfunction hex_(bytes) {\n  var s = '';\n  for (var i = 0; i < bytes.length; i++) {\n    var b = (bytes[i] + 256) % 256;\n    s += (b < 16 ? '0' : '') + b.toString(16);\n  }\n  return s;\n}\n\nfunction write_(folder, name, text) {\n  var old = folder.getFilesByName(name);\n  while (old.hasNext()) old.next().setTrashed(true);\n  folder.createFile(name, text);\n}\n\n// Keeps the 6 newest copies, plus the newest copy of each day for the last 30 days.\nfunction prune_(root) {\n  var list = [];\n  var it = root.getFolders();\n  while (it.hasNext()) {\n    var f = it.next();\n    list.push({name: f.getName(), folder: f});\n  }\n  list.sort(function (a, b) { return a.name < b.name ? 1 : a.name > b.name ? -1 : 0; });\n  var cut = new Date(new Date().getTime() - 30 * 86400000);\n  var cutDay = Utilities.formatDate(cut, 'UTC', 'yyyyMMdd');\n  var seen = {};\n  for (var i = 0; i < list.length; i++) {\n    var day = list[i].name.slice(0, 8);\n    var first = !seen[day];\n    seen[day] = true;\n    var keep = i < 6 || (first && day >= cutDay);\n    if (!keep) list[i].folder.setTrashed(true);\n  }\n}\n\nfunction doGet() {\n  return out_({ok: true, hello: 'Your Infinity Fragrances backup link is working. Now paste this link into the hub.'});\n}\n\nfunction doPost(e) {\n  try {\n    var q = JSON.parse(e.postData.contents);\n    if (ACCESS_CODE.length < 8 || ACCESS_CODE === 'CHANGE-THIS-CODE') {\n      return out_({ok: false, error: 'Open the script and put your own secret code on the ACCESS_CODE line first, then deploy it again.'});\n    }\n    var want = hex_(Utilities.computeDigest(Utilities.DigestAlgorithm.SHA_256, 'auth:' + ACCESS_CODE, Utilities.Charset.UTF_8));\n    if (q.auth !== want) return out_({ok: false, error: 'auth'});\n    var root = root_();\n\n    if (q.a === 'ping') return out_({ok: true});\n\n    if (q.a === 'put') {\n      var f = sub_(root, safe_(q.id), true);\n      write_(f, 'p' + Number(q.i), String(q.data));\n      return out_({ok: true});\n    }\n\n    if (q.a === 'done') {\n      var lock = LockService.getScriptLock();\n      lock.waitLock(30000);\n      try {\n        var folder = sub_(root, safe_(q.id), false);\n        if (!folder) return out_({ok: false, error: 'Nothing was uploaded for that copy. Try again.'});\n        for (var i = 0; i < q.meta.parts; i++) {\n          if (!folder.getFilesByName('p' + i).hasNext()) return out_({ok: false, error: 'Part ' + i + ' did not arrive. Try again.'});\n        }\n        var meta = JSON.stringify(q.meta);\n        write_(folder, 'meta.json', meta);\n        write_(root, 'latest.json', meta);\n        prune_(root);\n      } finally {\n        lock.releaseLock();\n      }\n      return out_({ok: true});\n    }\n\n    if (q.a === 'latest') {\n      var l = root.getFilesByName('latest.json');\n      if (!l.hasNext()) return out_({ok: true, meta: null});\n      return out_({ok: true, meta: JSON.parse(l.next().getBlob().getDataAsString())});\n    }\n\n    if (q.a === 'part') {\n      var pf = sub_(root, safe_(q.id), false);\n      if (!pf) return out_({ok: false, error: 'That copy is no longer on Drive.'});\n      var pit = pf.getFilesByName('p' + Number(q.i));\n      if (!pit.hasNext()) return out_({ok: false, error: 'Part ' + q.i + ' is missing on Drive.'});\n      return out_({ok: true, data: pit.next().getBlob().getDataAsString()});\n    }\n\n    return out_({ok: false, error: 'Unknown request.'});\n  } catch (err) {\n    return out_({ok: false, error: String(err && err.message ? err.message : err)});\n  }\n}\n";
+const DRV = {busy:false, tick:false, meta:null, newer:null, err:'', checkedAt:''};
+const drvCfg = () => ({url:String(S.settings.driveUrl || '').trim(), code:String(S.settings.driveCode || '')});
+const drvOn = () => { const c = drvCfg(); return !!(c.url && c.code); };
+const drvAllowed = () => allowed('setup') && FB_ROLE !== 'manager';
+const drvLast = () => { try { return JSON.parse(localStorage.getItem('if-drive') || '{}'); } catch(e) { return {}; } };
+const drvLastSet = o => { try { localStorage.setItem('if-drive', JSON.stringify({...drvLast(), ...o})); } catch(e) {} };
+function drvStamp(){ let m = ''; for (const c of COLS) { if (c === 'logs') continue; for (const r of Object.values(S[c] || {})) { const u = r.updatedAt || ''; if (u > m) m = u; } } return m; }
+const drvHasData = () => Object.keys(S.products || {}).length > 0 || Object.keys(S.resellers || {}).length > 0 || Object.keys(S.moves || {}).length > 0;
+const b64e = u8 => { let s = ''; for (let i = 0; i < u8.length; i += 0x8000) s += String.fromCharCode.apply(null, u8.subarray(i, i + 0x8000)); return btoa(s); };
+const b64d = t => { const s = atob(t), u = new Uint8Array(s.length); for (let i = 0; i < s.length; i++) u[i] = s.charCodeAt(i); return u; };
+async function drvKey(code, salt){ const base = await crypto.subtle.importKey('raw', new TextEncoder().encode('enc:' + code), 'PBKDF2', false, ['deriveKey']); return crypto.subtle.deriveKey({name:'PBKDF2', salt, iterations:150000, hash:'SHA-256'}, base, {name:'AES-GCM', length:256}, false, ['encrypt', 'decrypt']); }
+async function drvGzip(u8){ if (typeof CompressionStream === 'undefined') return null; return new Uint8Array(await new Response(new Blob([u8]).stream().pipeThrough(new CompressionStream('gzip'))).arrayBuffer()); }
+async function drvGunzip(u8){ return new Uint8Array(await new Response(new Blob([u8]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer()); }
+async function drvCall(body, cfg){
+  const c = cfg || drvCfg(), ac = new AbortController(), tm = setTimeout(() => ac.abort(), 90000); let r;
+  try { r = await fetch(c.url, {method:'POST', headers:{'Content-Type':'text/plain;charset=utf-8'}, body:JSON.stringify({...body, auth:await sha('auth:' + c.code)}), redirect:'follow', signal:ac.signal}); }
+  catch(e) { throw Error(ac.signal.aborted ? 'Google Drive took too long to answer. Try again on a better connection.' : 'Could not reach Google. Check your internet connection.'); }
+  finally { clearTimeout(tm); }
+  const t = await r.text(); let j; try { j = JSON.parse(t); } catch(e) { throw Error('Google did not answer as expected. Check that the link ends in /exec and that you deployed it for "Anyone".'); }
+  if (!j.ok) throw Error(j.error === 'auth' ? 'The access code does not match the one in your Google script.' : (j.error || 'Google Drive refused the request.'));
+  return j;
+}
+async function drvBackup(manual){
+  if (DRV.busy || !drvOn()) return; DRV.busy = true; DRV.err = ''; if (manual && route() === 'setup') render(true);
+  try {
+    if (!drvHasData()) throw Error('This device has no records yet, so there is nothing to save.');
+    const stamp = drvStamp(), txt = JSON.stringify({...snapshotData(), savedBy:'Infinity Fragrances Hub ' + APP_VERSION, savedAt:nowISO()}), raw = new TextEncoder().encode(txt);
+    let body = raw, gz = false; try { const g = await drvGzip(raw); if (g) { body = g; gz = true; } } catch(e) {}
+    const salt = crypto.getRandomValues(new Uint8Array(16)), iv = crypto.getRandomValues(new Uint8Array(12)), key = await drvKey(drvCfg().code, salt);
+    const enc = b64e(new Uint8Array(await crypto.subtle.encrypt({name:'AES-GCM', iv}, key, body))), SZ = 900000, n = Math.max(1, Math.ceil(enc.length / SZ));
+    const dev = DESK ? DEV_LABEL : 'Online', id = nowISO().replace(/[-:.TZ]/g, '').slice(0, 14) + '-' + dev.replace(/\W/g, '');
+    for (let i = 0; i < n; i++) await drvCall({a:'put', id, i, data:enc.slice(i * SZ, (i + 1) * SZ)});
+    const meta = {id, at:nowISO(), stamp, device:dev, dev:devId(), version:APP_VERSION, records:COLS.reduce((t, c) => t + Object.keys(S[c] || {}).length, 0), parts:n, gz, salt:b64e(salt), iv:b64e(iv), size:enc.length};
+    await drvCall({a:'done', id, meta});
+    drvLastSet({at:meta.at, stamp, id}); DRV.meta = meta; DRV.newer = null;
+    if (manual) toast('Copy saved to Google Drive');
+  } catch(e) { DRV.err = e.message || String(e); if (manual) toast('Google Drive backup failed: ' + DRV.err, true); }
+  DRV.busy = false; if (route() === 'setup') render(true);
+}
+async function drvCheck(manual){
+  if (!drvOn()) return; const was = DRV.newer ? DRV.newer.id : '', wasErr = DRV.err;
+  try {
+    const j = await drvCall({a:'latest'}), m = j.meta || null; DRV.meta = m; DRV.err = ''; DRV.checkedAt = nowISO();
+    DRV.newer = m && m.stamp && m.stamp > drvStamp() && m.id !== drvLast().skip ? m : null;
+    if (manual) toast(!m ? 'Nothing is saved on Drive yet.' : DRV.newer ? 'A newer copy is waiting on Google Drive.' : 'This device is up to date with Google Drive.');
+  } catch(e) { DRV.err = e.message || String(e); if (manual) toast(DRV.err, true); }
+  if (manual || route() === 'setup' || was !== (DRV.newer ? DRV.newer.id : '') || wasErr !== DRV.err) render(true);
+}
+async function drvTick(){
+  if (!drvOn() || DRV.busy || DRV.tick || !drvAllowed() || MODE === 'connecting' || (MODE === 'live' && !allLoaded()) || (typeof navigator !== 'undefined' && navigator.onLine === false) || SYNC.busy) return;
+  DRV.tick = true;
+  try {
+    await drvCheck(false); if (DRV.err || DRV.newer) return;
+    const mine = drvStamp(), m = DRV.meta, l = drvLast();
+    if (!drvHasData() || !mine || (m && m.stamp && mine <= m.stamp)) return;
+    if (l.at && Date.now() - new Date(l.at) < 2 * 3600000) return;
+    await drvBackup(false);
+  } finally { DRV.tick = false; }
+}
+async function drvFetch(m){
+  let enc = ''; for (let i = 0; i < num(m.parts); i++) enc += (await drvCall({a:'part', id:m.id, i})).data;
+  let u8; try { u8 = new Uint8Array(await crypto.subtle.decrypt({name:'AES-GCM', iv:b64d(m.iv)}, await drvKey(drvCfg().code, b64d(m.salt)), b64d(enc))); }
+  catch(e) { throw Error('That copy could not be opened. The access code on this device may not be the one used when it was saved.'); }
+  if (m.gz) u8 = await drvGunzip(u8);
+  const o = JSON.parse(new TextDecoder().decode(u8)); if (!o || !o.moves || !o.resellers) throw Error('That copy does not look like hub records.'); return o;
+}
+function drvDiff(o){
+  const add = [], upd = []; for (const c of COLS) for (const [id, v] of Object.entries(o[c] || {})) { const cur = S[c] && S[c][id]; if (!cur) add.push([c, id]); else if (String(v.updatedAt || '') > String(cur.updatedAt || '')) upd.push([c, id]); }
+  return {add, upd};
+}
+async function drvApply(o, diff){
+  const fresh = !drvHasData();
+  for (const [c, id] of diff.add.concat(diff.upd)) {
+    const rec = {...o[c][id], id}; S[c][id] = rec; syncPush(c, rec);
+    if (DB) { const {id:_x, ...bd} = rec; DB.collection(c).doc(id).set(clean(bd)).catch(() => {}); }
+  }
+  schedule(); saveLocal();
+  if (fresh && o.settings) { const {driveUrl, driveCode, ...rest} = o.settings; try { await putSettings(rest); } catch(e) {} }
+  drvLastSet({stamp:drvStamp()}); DRV.newer = null; render(true);
+}
+async function drvLoad(){
+  const m = DRV.newer || DRV.meta; if (!m) return toast('There is no copy on Google Drive yet.', true);
+  toast('Opening the copy from Google Drive…'); let o; try { o = await drvFetch(m); } catch(e) { return toast(e.message || 'Could not open the copy.', true); }
+  const d = drvDiff(o);
+  if (!d.add.length && !d.upd.length) { DRV.newer = null; drvLastSet({stamp:drvStamp()}); render(true); return toast('This device already has everything that is on Google Drive.'); }
+  confirmBox(`Load the Google Drive copy saved ${esc(fmtDateTime(m.at))} from ${esc(m.device || 'another device')}? It has <b>${d.add.length}</b> record${d.add.length === 1 ? '' : 's'} that this device does not have and <b>${d.upd.length}</b> newer version${d.upd.length === 1 ? '' : 's'}. Anything that is newer on this device is kept.`, async () => { await drvApply(o, d); toast(`Loaded ${d.add.length + d.upd.length} records from Google Drive`); }, 'Load it');
+}
+function driveBanner(){
+  const m = DRV.newer; if (!m || !drvOn() || !drvAllowed()) return '';
+  return `<div class="card" style="border-left:5px solid var(--gold)"><b>A newer copy of your records is on Google Drive.</b><div class="small mut">Saved ${esc(fmtDateTime(m.at))} from ${esc(m.device || 'another device')}. Load it to bring this device up to date.</div><div class="actions">${btn('Load it', 'drvLoad', {}, 'sm pri')}${btn('Not now', 'drvSkip', {}, 'sm ghost')}</div></div>`;
+}
+function drvCard(){
+  if (!allowed('setup') || FB_ROLE === 'manager') return '';
+  if (!drvOn()) return `<div class="card"><h2>Google Drive backup</h2><p class="hint">Keeps an encrypted copy of all your records in your own Google Drive and checks it for newer copies. When you change phone or computer, the new one finds the latest copy and offers to load it. One-time setup, about 10 minutes (easier on a computer).</p><div class="actions">${btn('Set up Google Drive backup', 'drvSetup', {}, 'pri')}</div></div>`;
+  const m = DRV.meta, l = drvLast();
+  return `<div class="card"><h2>Google Drive backup <span class="pill ${DRV.err ? 'bad' : 'good'}">${DRV.err ? 'Problem' : 'On'}</span></h2>
+    <p>Latest copy on Drive: <b>${m ? esc(fmtDateTime(m.at)) + ' · ' + esc(m.device || '') : DRV.checkedAt ? 'none yet' : 'checking…'}</b></p>
+    <p>Saved from this device: <b>${l.at ? esc(fmtDateTime(l.at)) : 'not yet'}</b></p>
+    ${DRV.newer ? '<p class="small"><b>A newer copy is waiting on Drive.</b> Tap "Load from Drive".</p>' : ''}${DRV.err ? `<p class="small neg">${esc(DRV.err)}</p>` : ''}
+    <div class="actions">${btn(DRV.busy ? 'Working…' : 'Save a copy now', 'drvNow', {}, 'pri')}${btn('Check Drive now', 'drvCheckNow')}${m ? btn('Load from Drive…', 'drvLoad') : ''}${btn('Change setup', 'drvSetup', {}, 'ghost')}${btn('Turn off', 'drvOff', {}, 'ghost')}</div>
+    <p class="hint">The app saves a copy about every 2 hours when something has changed and checks Drive each time you open it. Copies are encrypted on this device before they leave it. Keep your link and access code safe: on a new device you may have to type them in.</p></div>`;
+}
+function drvSetupForm(){
+  const c = drvCfg();
+  modal('Google Drive backup', `<details ${drvOn() ? '' : 'open'}><summary><b>First time? Set up your Google script</b></summary><ol class="small" style="padding-left:18px;line-height:1.5">
+    <li>On a computer, sign in to Google and open <b>script.google.com</b>, then tap <b>New project</b>.</li>
+    <li>Delete the code that is there. Tap <b>Copy the script</b> below and paste it in.</li>
+    <li>On the line that says <b>ACCESS_CODE</b>, replace CHANGE-THIS-CODE with your own secret code (8 or more letters or numbers). Save with the disk icon.</li>
+    <li>In the function list at the top choose <b>authorize</b>, press <b>Run</b>, and tap <b>Allow</b>. If Google says the app is not verified, tap <b>Advanced</b>, then <b>Go to … (unsafe)</b>. It is your own script, so this is safe.</li>
+    <li>Press <b>Deploy</b>, then <b>New deployment</b>. Choose the gear and <b>Web app</b>. Set <b>Execute as: Me</b> and <b>Who has access: Anyone</b>. Press Deploy and copy the <b>Web app URL</b>.</li>
+    <li>Paste the URL and your secret code in the boxes below and tap Save.</li></ol>
+    <textarea id="drv-script" readonly rows="6" style="width:100%;font-family:monospace;font-size:11px" aria-label="Google script">${esc(DRV_SCRIPT)}</textarea><div class="actions" style="margin:6px 0 12px">${btn('Copy the script', 'drvCopy', {}, 'sm')}</div></details>
+    <label for="f-du">Web app URL<input id="f-du" name="url" value="${esc(c.url)}" placeholder="https://script.google.com/macros/s/…/exec" required></label>
+    <label for="f-dc">Secret code (the same one you put in the script)<input id="f-dc" name="code" value="${esc(c.code)}" autocomplete="off" required></label>`,
+    async d => {
+      const url = String(d.url || '').trim(), code = String(d.code || '').trim();
+      if (!/^https:\/\/script\.google\.com\/macros\/s\/[^\s]+\/exec$/.test(url)) throw Error('The link should look like https://script.google.com/macros/s/…/exec');
+      if (code.length < 8) throw Error('Use a secret code of at least 8 letters or numbers.');
+      await drvCall({a:'ping'}, {url, code});
+      await putSettings({driveUrl:url, driveCode:code}); DRV.err = ''; DRV.meta = null; DRV.newer = null;
+      toast('Connected to Google Drive. Saving your first copy…'); setTimeout(async () => { await drvCheck(false); if (!DRV.newer) await drvBackup(true); }, 400);
+    }, {label:'Save and connect', wide:true, nofocus:true});
+}
+Object.assign(ACT, {
+  drvSetup: () => drvSetupForm(), drvNow: () => drvBackup(true), drvCheckNow: () => drvCheck(true), drvLoad: () => drvLoad(),
+  drvSkip: () => { if (DRV.newer) drvLastSet({skip:DRV.newer.id}); DRV.newer = null; render(true); },
+  drvOff: () => confirmBox('Turn off Google Drive backup on all your devices? The copies already on Drive are kept.', async () => { await putSettings({driveUrl:'', driveCode:''}); DRV.meta = null; DRV.newer = null; DRV.err = ''; toast('Google Drive backup is off'); }, 'Turn off'),
+  drvCopy: () => { const t = $('#drv-script'); if (!t) return; t.focus(); t.select(); let ok = false; try { ok = document.execCommand('copy'); } catch(e) {} if (ok) return toast('Script copied'); if (navigator.clipboard) navigator.clipboard.writeText(t.value).then(() => toast('Script copied'), () => toast('Press and hold the text to copy it.', true)); else toast('Press and hold the text to copy it.', true); }
+});
+setTimeout(drvTick, 40000); setInterval(drvTick, 15 * 60000);
+window.addEventListener('online', () => setTimeout(drvTick, 3000));
+document.addEventListener('visibilitychange', () => { if (!document.hidden) setTimeout(drvTick, 2500); });
 
 /* ---- events ---- */
 Object.assign(ACT, {
