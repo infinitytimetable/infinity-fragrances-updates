@@ -174,7 +174,7 @@ td{padding:9px 4px;border-bottom:1px solid var(--line);vertical-align:top}
     if (!doc.ct) { app.innerHTML = head(doc.biz || 'My account', '') + '<div class="card"><p><b>Your account is being set up.</b></p><p class="mut">Please try again in a few minutes.</p></div>'; return; }
     if (!D) { app.innerHTML = lockHTML(); var i = $('#pin'); if (i && !busy) i.focus(); return; }
     var s = V.screen, fm = document.activeElement && document.activeElement.id === 'mtext' ? document.activeElement.selectionStart : -1;
-    app.innerHTML = s === 'msgs' ? msgsHTML() : s === 'thread' ? threadHTML() : s === 'mnew' ? mnewHTML() : s === 'settle' ? settleHTML() : s === 'parcels' ? parcelsHTML() : s === 'stock' ? stockHTML() : s === 'hist' ? histHTML() : s === 'done' ? doneHTML() : homeHTML();
+    app.innerHTML = s === 'msgs' ? msgsHTML() : s === 'thread' ? threadHTML() : s === 'mnew' ? mnewHTML() : s === 'settle' ? settleHTML() : s === 'parcels' ? parcelsHTML() : s === 'stock' ? stockHTML() : s === 'check' ? checkHTML() : s === 'hist' ? histHTML() : s === 'done' ? doneHTML() : homeHTML();
     if (V.stick && s === 'thread') { V.stick = false; window.scrollTo(0, document.body.scrollHeight); } else window.scrollTo(0, y);
     if (fm >= 0) { var ta = $('#mtext'); if (ta) { ta.focus(); try { ta.setSelectionRange(fm, fm); } catch (e) {} } }
   }
@@ -196,9 +196,10 @@ td{padding:9px 4px;border-bottom:1px solid var(--line);vertical-align:top}
     h += '<button class="big" data-a="go" data-s="parcels"><span class="ic">📦</span><div><b>Confirm stock received</b><span>When a parcel reaches you, tell us what you got</span></div>' + (pc ? '<i class="bdg">' + pc + '</i>' : '') + '</button>';
     h += '<button class="big" data-a="go" data-s="msgs"><span class="ic">💬</span><div><b>Messages</b><span>News and chats with ' + esc(D.biz) + '</span></div>' + (mn ? '<i class="bdg">' + mn + '</i>' : '') + '</button>';
     h += '<button class="big" data-a="go" data-s="stock"><span class="ic">🧴</span><div><b>My stock</b><span>What you hold now, with prices</span></div></button>';
+    h += '<button class="big" data-a="go" data-s="check"><span class="ic">✅</span><div><b>Check my stock</b><span>Count your bottles and tell us what you have' + (D.check ? '. Last check: ' + esc(fmtDate(D.check.date)) + (D.check.status === 'ok' ? ' ✓' : '') : '') + '</span></div></button>';
     h += '<button class="big" data-a="go" data-s="hist"><span class="ic">🧾</span><div><b>My history</b><span>Past months and reports you sent</span></div></button>';
     var sent = Object.keys(local.sent).map(function (n) { return local.sent[n]; }).sort(function (a, b) { return (b.at || '').localeCompare(a.at || ''); }).slice(0, 5);
-    if (sent.length) h += '<div class="card"><h2>Reports I sent</h2>' + sent.map(function (x) { var st = statusOf(x.no), s = st ? st.status : 'pending'; return '<div class="sumrow"><span><b>' + (x.kind === 'received' ? 'Parcel ' + esc(x.parcelNo || '') : 'Sales ' + esc(x.no)) + '</b><br><span class="small mut">' + esc(fmtDT(x.at)) + '</span></span><span style="text-align:right"><span class="pill ' + (s === 'approved' ? 'good' : s === 'rejected' ? 'bad' : 'warn') + '">' + (s === 'approved' ? 'Confirmed' : s === 'rejected' ? 'Not accepted' : 'Waiting') + '</span><br><button class="btn sm ghost" data-a="pdfSent" data-no="' + esc(x.no) + '">PDF</button></span></div>'; }).join('') + '</div>';
+    if (sent.length) h += '<div class="card"><h2>Reports I sent</h2>' + sent.map(function (x) { var st = statusOf(x.no), s = st ? st.status : 'pending'; return '<div class="sumrow"><span><b>' + (x.kind === 'received' ? 'Parcel ' + esc(x.parcelNo || '') : x.kind === 'check' ? 'Stock check' : 'Sales ' + esc(x.no)) + '</b><br><span class="small mut">' + esc(fmtDT(x.at)) + '</span></span><span style="text-align:right"><span class="pill ' + (s === 'approved' ? 'good' : s === 'rejected' ? 'bad' : 'warn') + '">' + (s === 'approved' ? 'Confirmed' : s === 'rejected' ? 'Not accepted' : 'Waiting') + '</span>' + (x.kind === 'check' ? '' : '<br><button class="btn sm ghost" data-a="pdfSent" data-no="' + esc(x.no) + '">PDF</button>') + '</span></div>'; }).join('') + '</div>';
     h += '<p class="center small mut">Figures as at ' + esc(fmtDT(D.at)) + '.' + (stale ? ' <b>They may be out of date, so ask the office if something looks wrong.</b>' : '') + '</p>';
     if (D.whatsapp) h += '<p class="center small">Need help? <a href="https://wa.me/' + tel(D.whatsapp) + '">WhatsApp ' + esc(D.biz) + '</a></p>';
     return h;
@@ -258,7 +259,17 @@ td{padding:9px 4px;border-bottom:1px solid var(--line);vertical-align:top}
     var H = heldLeft(), tot = H.reduce(function (t, x) { return t + x.qty * x.price; }, 0), n = H.reduce(function (t, x) { return t + x.qty; }, 0);
     return backBtn() + '<h2>My stock</h2>' + (H.length ? '<div class="card"><table><thead><tr><th>Perfume</th><th class="n">Qty</th><th class="n">Price</th><th class="n">Value</th></tr></thead><tbody>' +
       H.map(function (x) { return '<tr><td>' + esc(x.name) + (x.size ? ' ' + esc(x.size) + 'ml' : '') + '</td><td class="n">' + x.qty + '</td><td class="n">' + money(x.price) + '</td><td class="n">' + money(x.qty * x.price) + '</td></tr>'; }).join('') +
-      '<tr><td><b>Total</b></td><td class="n"><b>' + n + '</b></td><td></td><td class="n"><b>' + money(tot) + '</b></td></tr></tbody></table></div><button class="btn pri block" data-a="pdfStock">Download stock list (PDF)</button>' : '<div class="notice">You are not holding any perfume right now.</div>') + '<p class="small mut center">As at ' + esc(fmtDT(D.at)) + '</p>';
+      '<tr><td><b>Total</b></td><td class="n"><b>' + n + '</b></td><td></td><td class="n"><b>' + money(tot) + '</b></td></tr></tbody></table></div><button class="btn pri block" data-a="pdfStock">Download stock list (PDF)</button><button class="btn block" data-a="go" data-s="check" style="margin-top:10px">Check my stock</button>' : '<div class="notice">You are not holding any perfume right now.</div>') + '<p class="small mut center">As at ' + esc(fmtDT(D.at)) + '</p>';
+  }
+  function checkHTML() {
+    var H = heldLeft(), c = V.ck || (V.ck = {}); H.forEach(function (x) { if (c[x.p] == null) c[x.p] = x.qty; });
+    var d = H.filter(function (x) { return num(c[x.p]) !== x.qty; }).length, h = backBtn() + '<h2>Check my stock</h2>';
+    if (!H.length) return h + '<div class="notice">You are not holding any perfume right now.</div>';
+    h += '<div class="card"><p class="small" style="margin-top:0"><b>Count the bottles you really have.</b> Tap + or − to change any number that is different from the list.</p>' +
+      H.map(function (x) { var q = num(c[x.p]), diff = q !== x.qty; return '<div class="sumrow"><span><b>' + esc(x.name) + (x.size ? ' ' + esc(x.size) + 'ml' : '') + '</b><br><span class="small mut">List says: ' + x.qty + (diff ? ' · <span style="color:var(--bad)">' + (q < x.qty ? 'missing ' + (x.qty - q) : 'extra ' + (q - x.qty)) + '</span>' : '') + '</span></span><span class="step" data-stop="1" style="margin:0"><button data-a="cminus" data-p="' + esc(x.p) + '">−</button><span>' + q + '</span><button data-a="cplus" data-p="' + esc(x.p) + '">+</button></span></div>'; }).join('') +
+      '<label style="margin-top:10px">Note (optional)<input id="cnote" maxlength="100" value="' + esc(V.cn || '') + '" placeholder="e.g. one bottle was broken"></label><div class="err" id="cerr">' + esc(err) + '</div>' +
+      '<button class="btn pri block" data-a="csend">' + (d ? 'Send my count (' + d + ' different)' : 'Everything matches. Send') + '</button></div>';
+    return h;
   }
   function histHTML() {
     var Hs = D.hist || [];
@@ -268,8 +279,8 @@ td{padding:9px 4px;border-bottom:1px solid var(--line);vertical-align:top}
   function doneHTML() {
     var x = V.last; if (!x) return homeHTML();
     return '<div class="card center"><div style="font-size:54px">✅</div><h2>' + (V.pending ? 'Sending…' : 'Sent!') + '</h2>' + (V.slow ? '<p class="notice warn small">Your phone is slow to connect. <b>Keep this page open</b> and do not send again. It will go as soon as the internet works.</p>' : '') +
-      '<p>' + esc(D.biz) + ' will check ' + (x.kind === 'received' ? 'your parcel confirmation' : 'your report and payment') + ' and confirm it.</p><p class="small mut">Report number <b>' + esc(x.no) + '</b></p></div>' +
-      '<button class="btn pri block" data-a="pdfSent" data-no="' + esc(x.no) + '" style="margin-bottom:10px">Download my ' + (x.kind === 'received' ? 'received note' : 'report') + ' (PDF)</button>' + (canShare() ? '<button class="btn wa block" data-a="shareSent" data-no="' + esc(x.no) + '" style="margin-bottom:10px">Share the PDF on WhatsApp</button>' : '') + '<button class="btn block ghost" data-a="go" data-s="home">Back to my account</button>';
+      '<p>' + esc(D.biz) + ' will check ' + (x.kind === 'received' ? 'your parcel confirmation' : x.kind === 'check' ? 'your stock count' : 'your report and payment') + ' and confirm it.</p><p class="small mut">Report number <b>' + esc(x.no) + '</b></p></div>' +
+      (x.kind === 'check' ? '' : '<button class="btn pri block" data-a="pdfSent" data-no="' + esc(x.no) + '" style="margin-bottom:10px">Download my ' + (x.kind === 'received' ? 'received note' : 'report') + ' (PDF)</button>' + (canShare() ? '<button class="btn wa block" data-a="shareSent" data-no="' + esc(x.no) + '" style="margin-bottom:10px">Share the PDF on WhatsApp</button>' : '')) + '<button class="btn block ghost" data-a="go" data-s="home">Back to my account</button>';
   }
 
   /* ---------- messages ---------- */
@@ -369,6 +380,9 @@ td{padding:9px 4px;border-bottom:1px solid var(--line);vertical-align:top}
     rplus: function (t) { var id = t.getAttribute('data-id'), p = t.getAttribute('data-p'), P = (D.parcels || []).filter(function (x) { return x.id === id; })[0], it = P && P.items.filter(function (x) { return x.p === p; })[0]; if (it) V.rq[id][p] = Math.min(it.qty, num(V.rq[id][p]) + 1); draw(); },
     rminus: function (t) { var id = t.getAttribute('data-id'), p = t.getAttribute('data-p'); V.rq[id][p] = Math.max(0, num(V.rq[id][p]) - 1); draw(); },
     recv: function (t) { sendRecv(t.getAttribute('data-id')); },
+    cplus: function (t) { var p = t.getAttribute('data-p'); V.ck = V.ck || {}; V.ck[p] = Math.min(999, num(V.ck[p]) + 1); draw(); },
+    cminus: function (t) { var p = t.getAttribute('data-p'); V.ck = V.ck || {}; V.ck[p] = Math.max(0, num(V.ck[p]) - 1); draw(); },
+    csend: function () { sendCheck(); },
     pdfStock: function () { makePdf('stock').then(function (r) { savePdf(r); }); },
     pdfHist: function () { makePdf('hist').then(function (r) { savePdf(r); }); },
     pdfRecv: function (t) { var P = (D.parcels || []).filter(function (x) { return x.id === t.getAttribute('data-id'); })[0]; if (P) makePdf('recvOld', P).then(function (r) { savePdf(r); }); },
@@ -387,6 +401,7 @@ td{padding:9px 4px;border-bottom:1px solid var(--line);vertical-align:top}
     else if (t.id === 'ref') V.pay.ref = t.value;
     else if (t.id === 'note') V.pay.note = t.value;
     else if (t.id === 'mtext') V.mt = t.value;
+    else if (t.id === 'cnote') V.cn = t.value;
     else if (t.getAttribute('data-i') === 'rn') V.rn[t.getAttribute('data-id')] = t.value;
     else if (t.id === 'pin') { t.value = t.value.replace(/\D/g, '').slice(0, 4); if (t.value.length === 4) unlock(t.value); }
   });
@@ -411,7 +426,7 @@ td{padding:9px 4px;border-bottom:1px solid var(--line);vertical-align:top}
       V.last = rec; rec.at = act.at; local.sent[rec.no] = rec; keep(); V.pending = true; V.slow = false; V.screen = 'done'; A.closeSheet(); draw();
       var slow = setTimeout(function () { V.slow = true; if (V.screen === 'done') draw(); }, 15000);
       return db.collection('rlinks/' + k + '/acts').add(act).then(function () { clearTimeout(slow); V.pending = false; V.slow = false; if (V.screen === 'done') draw(); }, function (e) {
-        clearTimeout(slow); V.pending = false; delete local.sent[rec.no]; keep(); V.screen = rec.kind === 'received' ? 'parcels' : 'settle';
+        clearTimeout(slow); V.pending = false; delete local.sent[rec.no]; keep(); V.screen = rec.kind === 'received' ? 'parcels' : rec.kind === 'check' ? 'check' : 'settle'; if (rec.kind === 'check' && V.ckBak) { V.ck = V.ckBak; V.cn = V.cnBak || ''; }
         err = 'Could not send. Check your internet and try again. (Nothing was sent.)'; draw();
       });
     });
@@ -423,6 +438,17 @@ td{padding:9px 4px;border-bottom:1px solid var(--line);vertical-align:top}
     var act = {kind: 'settle', no: no, date: today(), lines: C.lines.map(function (l) { return {p: l.p, q: l.q}; }), amount: amt, mode: mode, due: C.should};
     if (p.ref) act.ref = String(p.ref).slice(0, 80); if (p.note) act.note = String(p.note).slice(0, 400); if (p.proof) act.proof = p.proof;
     V.sold = {}; V.pay = {amount: '', mode: '', ref: '', proof: '', note: '', touched: false};
+    write(act, rec);
+  }
+  function sendCheck() {
+    var H = heldLeft(); if (!H.length) return;
+    var c = V.ck || {}, no = newNo(), note = String(V.cn || '').trim().slice(0, 100);
+    var lines = H.slice(0, 79).map(function (x) { return {p: x.p, name: x.name, e: x.qty, q: Math.max(0, Math.min(5000, Math.round(num(c[x.p] == null ? x.qty : c[x.p]))))}; });
+    var d = lines.filter(function (l) { return l.q !== l.e; }).length, total = lines.reduce(function (t, l) { return t + l.q; }, 0);
+    var text = 'Stock check: ' + total + ' bottle' + (total === 1 ? '' : 's') + ' counted, ' + (d ? d + ' different from the list' : 'everything matches') + (note ? '. ' + note : '');
+    var rec = {no: no, kind: 'check', date: today(), name: D.name, town: D.town, phone: D.phone, biz: D.biz, bizPhone: D.bizPhone, lines: lines, note: note};
+    var act = {kind: 'msg', no: no, date: today(), note: 'STOCKCHECK', text: text.slice(0, 700), lines: lines.map(function (l) { return {p: l.p, q: l.q, e: l.e}; })}; if (note) act.ref = note;
+    V.ckBak = c; V.cnBak = V.cn; V.ck = null; V.cn = '';
     write(act, rec);
   }
   function sendRecv(id) {

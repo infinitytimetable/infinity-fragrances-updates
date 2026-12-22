@@ -1616,7 +1616,7 @@ function monthStats(m){
 
 /* ---------- render ---------- */
 const PAGES = {};
-const ROUTES = ['dashboard','messages','approvals','contacts','feedback','hiring','staff','ratings','riders','links','shopsales','shopstock','shopstaff','shopcust','shopbuild','ideas','resapps','empagree','payroll','logins','access','updates','help','pos','orders','customers','portal','invoices','suppliers','broadcast','activity','settlement','leaderboard','team','planner','profit','reminders','agreements','resellers','commissions','payslips','debtors','products','stocktake','shops','stock','purchases','dispatch','sales','cashbook','expenses','promos','catalogue','adverts','shopscreen','studio','prospects','monthreport','reports','setup','company'];
+const ROUTES = ['dashboard','messages','approvals','contacts','feedback','hiring','staff','ratings','riders','links','shopsales','shopstock','shopstaff','shopcust','shopbuild','ideas','resapps','empagree','payroll','logins','access','updates','help','pos','orders','customers','portal','invoices','suppliers','broadcast','activity','settlement','leaderboard','team','planner','profit','reminders','agreements','resellers','commissions','payslips','debtors','products','stocktake','slowstock','shops','stock','purchases','dispatch','sales','cashbook','expenses','promos','catalogue','adverts','shopscreen','studio','prospects','monthreport','reports','setup','company'];
 function route(){ const h = location.hash.slice(1); return ROUTES.includes(h) ? h : 'dashboard'; }
 const GROUPS = [
   {label:'Dashboard', tabs:[['dashboard','Dashboard'],['approvals','Approvals'],['feedback','Suggestions'],['contacts','Contacts']]},
@@ -1626,7 +1626,7 @@ const GROUPS = [
   {label:'Shops', tabs:[['shops','Shops'],['shopbuild','Shop builder'],['shopsales','Sales & cash-ups'],['shopstock','Stock in shops'],['shopstaff','Shop staff'],['shopcust','Shop customers'],['ideas','Business ideas']]},
   {label:'Stock', tabs:[['products','Products'],['stock','Stock register']]},
   {label:'Operations', tabs:[['dispatch','Dispatch & delivery'],['stocktake','Stock-take'],['planner','Reorder planner'],['purchases','Purchases'],['suppliers','Suppliers']]},
-  {label:'Resellers', tabs:[['resellers','Towns & resellers'],['portal','Requests & logins'],['resapps','Applications'],['settlement','Settlement day'],['reminders','Reminders'],['team','Recruits & bonuses'],['leaderboard','Leaderboard'],['agreements','Reseller agreements']]},
+  {label:'Resellers', tabs:[['resellers','Towns & resellers'],['portal','Requests & logins'],['resapps','Applications'],['settlement','Settlement day'],['reminders','Reminders'],['team','Recruits & bonuses'],['leaderboard','Leaderboard'],['slowstock','Slow stock'],['agreements','Reseller agreements']]},
   {label:'Human Resources', tabs:[['hiring','Careers & applications'],['staff','Staff'],['empagree','Employee agreements']]},
   {label:'Finance', parts:[['Money', [['cashbook','Cash book'],['expenses','Expenses'],['invoices','Invoices & quotes'],['debtors','Money owed']]], ['Pay', [['payroll','Payroll'],['commissions','Reseller commissions'],['payslips','Reseller payslips']]], ['Reports & tax', [['monthreport','Monthly report'],['reports','Profit & reports'],['profit','Profit by perfume'],['company','Company profile & tax']]]]},
   {label:'Marketing', tabs:[['promos','Promotions'],['adverts','Flyers & adverts'],['shopscreen','Shop screen'],['broadcast','WhatsApp broadcast'],['studio','Photo studio'],['prospects','Prospects & advice']]},
@@ -1688,7 +1688,7 @@ const monthFilter = () => `<label for="f-month">Month <input type="month" id="f-
 const empty = t => `<div class="empty">${t}</div>`;
 
 /* Dashboard */
-PAGES.dashboard = C => { return dashboardV1(C).replace('<!--GOALS-->', lowStockCard(C) + celebrateCard() + goalsCard()); };
+PAGES.dashboard = C => { return dashboardV1(C).replace('<!--GOALS-->', lowStockCard(C) + slowCard(C) + celebrateCard() + goalsCard()); };
 const dashboardV1 = C => {
   const m = thisMonth(), s = monthStats(m), last = monthStats(addMonths(m, -1));
   const totalMoney = C.bal.cash + C.bal.momo + C.bal.bank;
@@ -2260,10 +2260,10 @@ function resView(rid){
   const tree = (id, depth) => { const kids = children(id); if (!kids.length || depth > 6) return ''; return `<ul class="tree">${kids.map(k => `<li><button type="button" class="link" data-act="resView" data-id="${k.id}">${esc(k.name)}</button> <span class="small mut">${esc(tName(k.townId))} · level ${depth}${k.status === 'inactive' ? ' · inactive' : ''}</span>${tree(k.id, depth + 1)}</li>`).join('')}</ul>`; };
   const st = statement(rid);
   modal(r.name, `
-    <dl class="kv"><dt>Town</dt><dd>${esc(tName(r.townId))}</dd><dt>Phone</dt><dd>${esc(r.phone || '—')}</dd><dt>Commission</dt><dd>${commLabel(r)}</dd><dt>Recruited by</dt><dd>${r.recruiterId ? `<button type="button" class="link" data-act="resView" data-id="${r.recruiterId}">${esc(rName(r.recruiterId))}</button>` : 'You'}</dd><dt>Joined</dt><dd>${fmtDate(r.joinDate) || '—'}</dd>${r.notes ? `<dt>Notes</dt><dd>${esc(r.notes)}</dd>` : ''}</dl>
+    <dl class="kv"><dt>Town</dt><dd>${esc(tName(r.townId))}</dd><dt>Phone</dt><dd>${esc(r.phone || '—')}</dd><dt>Commission</dt><dd>${commLabel(r)}</dd><dt>Recruited by</dt><dd>${r.recruiterId ? `<button type="button" class="link" data-act="resView" data-id="${r.recruiterId}">${esc(rName(r.recruiterId))}</button>` : 'You'}</dd><dt>Joined</dt><dd>${fmtDate(r.joinDate) || '—'}</dd><dt>Stock check</dt><dd>${chkLabel(r)}</dd>${r.notes ? `<dt>Notes</dt><dd>${esc(r.notes)}</dd>` : ''}</dl>
     ${(() => { const e = expectedFor(rid, C); return `<div class="tiles" style="margin-top:14px">${tile('Value of stock held', money(e.value), int(e.bottles) + ' bottles at selling price')}${tile('Expected to receive', money(e.totalCash), 'after their commission of ' + money(e.own), true)}${tile('Expected profit', signed(e.profit), 'after cost and all commission')}</div>`; })()}
     <div class="tiles">${tile('Holding', int(h.reduce((t, [, v]) => t + v, 0)) + ' bottles')}${tile('Owes you', signed(a.owed))}${tile('Commission due', money(a.due))}${tile('Net', signed(a.net), a.net >= 0 ? 'they owe you' : 'you owe them', true)}</div>
-    <div class="actions" style="margin-bottom:16px">${btn('Settle', 'settleDay', {id:rid}, 'pri sm')}${btn('Price list', 'priceList', {id:rid}, 'sm')}${btn('Reseller link', 'rlLink', {id:rid}, 'sm')}${btn('Message', 'msgTo', {k:'res:' + rid}, 'sm')}${btn('Reseller page', 'resPage', {id:rid}, 'sm')}${btn('Record sales', 'saleRes', {id:rid}, 'sm')}${btn('Dispatch stock', 'issue', {id:rid}, 'sm')}${btn('Monthly settlement', 'settle', {id:rid}, 'sm')}${btn('Pay commission', 'payComm', {id:rid}, 'sm')}${btn('Return stock', 'returnStock', {id:rid}, 'sm')}${btn('Summary report', 'resReport', {id:rid}, 'sm')}${btn('Edit', 'resEdit', {id:rid}, 'sm ghost')}</div>
+    <div class="actions" style="margin-bottom:16px">${btn('Settle', 'settleDay', {id:rid}, 'pri sm')}${btn('Price list', 'priceList', {id:rid}, 'sm')}${btn('Reseller link', 'rlLink', {id:rid}, 'sm')}${btn('Message', 'msgTo', {k:'res:' + rid}, 'sm')}${btn('Reseller page', 'resPage', {id:rid}, 'sm')}${btn('Record sales', 'saleRes', {id:rid}, 'sm')}${btn('Dispatch stock', 'issue', {id:rid}, 'sm')}${btn('Monthly settlement', 'settle', {id:rid}, 'sm')}${btn('Pay commission', 'payComm', {id:rid}, 'sm')}${btn('Return stock', 'returnStock', {id:rid}, 'sm')}${r.phone ? `<a class="btn sm" href="${askCheckLink(r)}" target="_blank" rel="noopener">Ask for stock check</a>` : ''}${btn('Summary report', 'resReport', {id:rid}, 'sm')}${btn('Edit', 'resEdit', {id:rid}, 'sm ghost')}</div>
     <div class="cols"><div><h3 style="font-size:15px;margin-bottom:6px">Stock held</h3>${h.length ? `<ul class="list">${h.map(([p, v]) => `<li><span>${esc(pName(p))}</span><b>${v}</b></li>`).join('')}</ul>` : '<p class="mut small">None</p>'}</div>
     <div><h3 style="font-size:15px;margin-bottom:6px">Their team</h3>${tree(rid, 1) || '<p class="mut small">Has not recruited anyone yet.</p>'}</div></div>
     <h3 style="font-size:15px;margin:16px 0 6px">Statement</h3>
@@ -2703,8 +2703,9 @@ function fixNumbers(o){
 }
 
 /* ======================= Version 2.0 ======================= */
-const APP_VERSION = '2.27.4';
+const APP_VERSION = '2.28.0';
 const CHANGELOG = [
+  ['2.28.0', '22 Dec 2026', ['New: reseller stock check. A reseller opens her link (or the app), taps "Check my stock", counts her bottles and sends it. You see the differences, save the check, and can charge missing bottles as sold. Tap "Ask for stock check" on a reseller to send her the request on WhatsApp', 'New: Slow stock page (Resellers menu) and a dashboard card list perfumes that have sat with a reseller for 30, 45, 60 or 90 days without selling, with a WhatsApp message and Return stock button for each reseller']],
   ['2.27.4', '11 Dec 2026', ['New: reseller sent money but no list? Tap Settle, type the money, then tap "No list? Pick the bottles from this money". The hub takes the oldest stock first, works out how many bottles that money covers after her commission, and fills them in for you. Any small leftover you choose: keep it as part-payment, or count the next bottle as sold with her still owing the rest. You check everything before saving']],
   ['2.27.3', '11 Dec 2026', ['Fixed: stock already sent to a reseller keeps the price on its delivery note. Before, if a dispatch had no price saved on the line, changing the perfume\'s own price changed what the reseller\'s price list and sales showed (for example Noble Blush showed K100 for Idah instead of the K150 on her delivery note)']],
   ['2.27.2', '10 Dec 2026', ['Fixed: perfume photos that are not square were stretched in downloaded PDFs and pictures (price lists, order sheets, flyers). They now keep their true shape, exactly as they look on screen']],
@@ -3218,7 +3219,7 @@ const GOOGLE_CLIENT_ID = ''; /*GOOGLE_CLIENT_ID*/
 const canGoogle = () => !!(GOOGLE_CLIENT_ID && DESK && DESK.googleSignIn);
 const fbCfg = () => FB_BAKED || S.settings.firebase || null;
 let FB = null, FB_USER = null, FB_ROLE = null, FB_ME = null, FB_ERR = '';
-const REQ_TYPES = {sale:'Sale', payment:'Payment', order:'Stock order', return:'Return', customer:'New customer', received:'Parcel received', linkpay:'Sales report (link)', linkrecv:'Parcel confirmed (link)'};
+const REQ_TYPES = {sale:'Sale', payment:'Payment', order:'Stock order', return:'Return', customer:'New customer', received:'Parcel received', linkpay:'Sales report (link)', linkrecv:'Parcel confirmed (link)', linkcheck:'Stock check (link)', stockcheck:'Stock check'};
 
 /* thin wrapper so the rest of the code does not depend on Firebase details (and can be tested) */
 async function fbLoad(){
@@ -3349,7 +3350,7 @@ function snapshotFor(rid){
   const r = S.resellers[rid], C = compute(), a = C.acc[rid] || {sales:0, remit:0, earned:0, paid:0, net:0}, st = statement(rid);
   const held = heldOf(rid, C).map(([p, q]) => { const pr = S.products[p] || {}; return {productId:p, name:pr.name || pName(p), size:pr.size || '', category:pr.category || '', qty:q, price:resPrice(rid, p, C)}; }).sort((x, y) => x.name.localeCompare(y.name));
   const m = today().slice(0, 7), kids = children(rid).map(k => { let b = 0, bonus = 0; Object.values(S.moves).forEach(x => { if (x.kind === 'sale' && x.resellerId === k.id && x.date?.startsWith(m)) b += num(x.qty); (x.comm || []).forEach(c => { if (c.rid === rid && c.level > 0 && x.resellerId === k.id) bonus += num(c.amount); }); }); return {name:k.name, town:tName(k.townId), bottlesThisMonth:b, bonusTotal:r2(bonus)}; });
-  return {name:r.name, town:tName(r.townId), phone:r.phone || '', held, heldBottles:held.reduce((t, x) => t + x.qty, 0), heldValue:r2(held.reduce((t, x) => t + x.qty * x.price, 0)),
+  return {check:r.stockCheck ? {date:r.stockCheck.date, status:r.stockCheck.status} : null, name:r.name, town:tName(r.townId), phone:r.phone || '', held, heldBottles:held.reduce((t, x) => t + x.qty, 0), heldValue:r2(held.reduce((t, x) => t + x.qty * x.price, 0)),
     owes:r2(Math.max(0, a.net)), credit:r2(Math.max(0, -a.net)), sales:r2(a.sales), paid:r2(a.remit), earned:r2(a.earned), commRule:commShort(r), smallRule:(r.commType === 'none' || r.commExact) ? '' : `${kk(S.settings.smallComm ?? 10)} on bottles under ${kk(S.settings.smallMax ?? 100)}`,
     statement:st.rows.slice(-40).map(e => ({date:e.date, text:e.text, dr:r2(e.dr), cr:r2(e.cr), bal:r2(e.bal)})), recruits:kids, nextDue:nextDueDate(), settleDay:sDay(), graceDay:num(S.settings.graceDay) || 15,
     parcels:Object.values(S.dispatches).filter(d => d.resellerId === rid).sort((x, y) => (y.date || '').localeCompare(x.date || '') || (y.no || '').localeCompare(x.no || '')).slice(0, 15).map(d => ({id:d.id, no:d.no || '', date:d.date || '', courier:d.method === 'hand' ? 'Delivered by hand' : (d.courier || ''), waybill:d.waybill || '', status:d.status || 'dispatched', deliveredDate:d.deliveredDate || '', items:(d.lines || []).map(l => ({name:pName(l.productId), qty:num(l.qty), price:num(l.unitPrice), gift:!!l.gift}))})),
@@ -3393,12 +3394,13 @@ PAGES.portal = () => {
   const rs = sortedRes(true), pend = pendingAll(), last = OWN.published || (() => { try { return localStorage.getItem('if-published') || ''; } catch(e) { return ''; } })();
   return head('Online reseller accounts', `Signed in as ${esc(FB_USER.email)}. Resellers see only their own stock and statement. Their sales, payments, orders and returns wait here for your approval.`, btn('Update resellers now', 'fbPublish', {}, 'pri') + (canGoogle() && !(FB.providers?.() || []).includes('google.com') ? btn('Link Google account', 'fbLinkGoogle', {}, 'ghost') : '') + btn('Sign out', 'fbOut', {}, 'ghost'))
     + `<div class="tiles">${tile('Waiting for approval', int(pend.length), '', pend.length > 0)}${tile('Resellers with a login', `${rs.filter(r => r.portalUid).length} of ${rs.length}`)}${tile('Last update sent', last ? fmtDateTime(last) : 'Never')}</div>`
-    + `<div class="card"><h2>Waiting for your approval</h2>${pend.length ? `<div class="tw"><table class="t"><thead><tr><th style="width:34px"><input type="checkbox" id="rq-all" aria-label="Select all"></th><th>When</th><th>Reseller</th><th>Type</th><th>Details</th><th></th></tr></thead><tbody>${pend.map(q => `<tr><td>${q.link ? '' : `<input type="checkbox" class="rq-sel" data-rid="${q.rid}" data-id="${q.id}" aria-label="Select">`}</td><td class="small">${esc(fmtDateTime(q.at))}</td><td><b>${esc(rName(q.rid))}</b></td><td><span class="pill acc">${REQ_TYPES[q.type] || esc(q.type)}</span></td><td class="small">${reqText(q)}</td><td><div class="actions">${(q.type === 'order' ? btn('Review', 'reqReview', {rid:q.rid, id:q.id}, 'sm pri') : btn(q.type === 'linkpay' ? 'Review and approve' : 'Approve', 'reqOk', {rid:q.rid, id:q.id}, 'sm pri'))}${btn('Reject', 'reqNo', {rid:q.rid, id:q.id}, 'sm ghost danger')}</div></td></tr>`).join('')}</tbody></table></div><div class="actions" style="margin-top:10px">${btn('Approve selected', 'reqOkSel', {}, 'sm pri')}${btn('Reject selected', 'reqNoSel', {}, 'sm ghost danger')}</div>` : '<p class="mut">Nothing waiting.</p>'}</div>` + appsCard()
+    + `<div class="card"><h2>Waiting for your approval</h2>${pend.length ? `<div class="tw"><table class="t"><thead><tr><th style="width:34px"><input type="checkbox" id="rq-all" aria-label="Select all"></th><th>When</th><th>Reseller</th><th>Type</th><th>Details</th><th></th></tr></thead><tbody>${pend.map(q => `<tr><td>${q.link ? '' : `<input type="checkbox" class="rq-sel" data-rid="${q.rid}" data-id="${q.id}" aria-label="Select">`}</td><td class="small">${esc(fmtDateTime(q.at))}</td><td><b>${esc(rName(q.rid))}</b></td><td><span class="pill acc">${REQ_TYPES[q.type] || esc(q.type)}</span></td><td class="small">${reqText(q)}</td><td><div class="actions">${(q.type === 'order' ? btn('Review', 'reqReview', {rid:q.rid, id:q.id}, 'sm pri') : btn(q.type === 'linkpay' || q.type === 'linkcheck' || q.type === 'stockcheck' ? 'Review' : 'Approve', 'reqOk', {rid:q.rid, id:q.id}, 'sm pri'))}${btn('Reject', 'reqNo', {rid:q.rid, id:q.id}, 'sm ghost danger')}</div></td></tr>`).join('')}</tbody></table></div><div class="actions" style="margin-top:10px">${btn('Approve selected', 'reqOkSel', {}, 'sm pri')}${btn('Reject selected', 'reqNoSel', {}, 'sm ghost danger')}</div>` : '<p class="mut">Nothing waiting.</p>'}</div>` + appsCard()
     + `<div class="card"><h2>Reseller logins</h2><div class="tw"><table class="t"><thead><tr><th>Reseller</th><th>Login ID</th><th></th></tr></thead><tbody>${rs.map(r => `<tr><td><b>${esc(r.name)}</b><div class="small mut">${esc(tName(r.townId))}</div></td><td>${r.portalLogin ? `<code>${esc(r.portalLogin)}</code>` : '<span class="mut">No login yet</span>'}</td><td><div class="actions">${r.portalUid ? btn('New PIN / login', 'accReset', {id:r.id}, 'sm ghost') + btn('Remove access', 'accRemove', {id:r.id}, 'sm ghost danger') : btn('Create login', 'accNew', {id:r.id}, 'sm pri')}</div></td></tr>`).join('')}</tbody></table></div>
       <p class="hint">Resellers install the Infinity Fragrances app on Android, choose "I'm a reseller", and sign in with their login ID and PIN.</p></div>` + rulesCard();
 };
 function reqText(q){
   if (q.link) return rlReqText(q);
+  if (q.type === 'stockcheck') return chkSummary({...q, rid:q.rid});
   const L = (q.lines || []).map(l => `${esc(l.name || pName(l.productId))} × ${num(l.qty)}${l.price ? ' @ ' + money(l.price) : ''}`).join(', ');
   if (q.type === 'order' && q.rid && !q.approvedLines) { const cr = creditOf(q.rid), v = (q.lines || []).reduce((t, l) => t + num(l.qty) * num(l.price || S.products[l.productId]?.sellPrice), 0); if (cr.limit && v > cr.available + 0.009) return `${L} <span class="pill bad">over credit limit by ${money(v - cr.available)}</span>`; }
   if (q.type === 'order' && q.approvedLines) return `Asked: ${L}<br><b>Approved:</b> ${q.approvedLines.map(l => `${esc(l.name)} × ${l.qty}`).join(', ')}${(q.unavailable || []).length ? `<br><span class="neg">Not available: ${q.unavailable.map(esc).join(', ')}</span>` : ''}`;
@@ -3410,6 +3412,7 @@ function reqText(q){
 }
 async function reqApprove(rid, id, bulk, qObj){
   const q = qObj || findReq(rid, id); if (!q) return; if (q.link) return rlApprove(q); const r = S.resellers[rid];
+  if (q.type === 'stockcheck') { if (bulk) throw Error('Open each stock check on its own to review it.'); return stockCheckReview({...q, rid}); }
   try {
     const C = compute(), h = C.held[rid] || {};
     if (q.type === 'sale') {
@@ -3500,7 +3503,7 @@ function resUI(){
     const low = s.heldBottles <= num(s.lowHeld ?? 2) ? `<div class="card" style="border-left:5px solid var(--s1)"><b>You are running low${s.heldBottles ? ` (${s.heldBottles} left)` : ''}.</b> Order more before your customers go elsewhere. ${btn('Order stock', 'resTab', {k:'order'}, 'sm pri')}</div>` : '';
     const prog = `<div class="card"><h2>${esc(mo.label || 'This month')}</h2><div style="background:var(--line);border-radius:8px;height:14px;overflow:hidden"><div style="width:${pc}%;height:100%;background:${pc >= 100 ? 'var(--s3)' : 'var(--gold)'}"></div></div><p style="margin:6px 0 10px"><b>${int(mo.bottles)}</b> of ${int(mo.target)} bottles${pc >= 100 ? ' · <b>Target hit! 🎯</b>' : mo.target ? ` · ${int(Math.max(0, mo.target - mo.bottles))} to go` : ''}${mo.rank ? ` · #${mo.rank} of ${mo.sellers} sellers` : ''}</p>${(s.badges || []).length ? `<div style="display:flex;gap:6px;flex-wrap:wrap">${s.badges.map(b => `<span class="pill">${b.icon} ${esc(b.text)}</span>`).join('')}</div>` : '<p class="small mut">Sell bottles to earn badges.</p>'}</div>`;
     body = msgBanner() + banner + low + prog + `<div class="tiles">${tile('Perfume with you', int(s.heldBottles) + ' bottles')}${tile('Worth at selling price', money(s.heldValue))}${tile('You owe now', money(s.owes), typeof s.credit === 'number' && s.credit > 0 ? `we owe you ${money(s.credit)}` : '', s.owes > 0)}${tile('Next settlement', fmtDate(s.nextDue), `late after the ${ord(s.graceDay)}`)}</div>
-      <div class="card"><h2>Your perfumes</h2>${s.held.length ? `<div class="tw"><table class="t"><thead><tr><th>Perfume</th><th class="n">With you</th><th class="n">Price</th></tr></thead><tbody>${resAvail().map(x => `<tr><td>${esc(x.name)}${x.size ? ' ' + esc(x.size) + 'ml' : ''}</td><td class="n">${x.qty}${x.avail !== x.qty ? `<div class="small mut">${x.qty - x.avail} waiting</div>` : ''}</td><td class="n"><b>${money(x.price)}</b></td></tr>`).join('')}</tbody></table></div>` : '<p class="mut">No perfume with you right now. Use “Order / return” to ask for stock.</p>'}</div>
+      <div class="card"><h2>Your perfumes</h2>${s.held.length ? `<div class="tw"><table class="t"><thead><tr><th>Perfume</th><th class="n">With you</th><th class="n">Price</th></tr></thead><tbody>${resAvail().map(x => `<tr><td>${esc(x.name)}${x.size ? ' ' + esc(x.size) + 'ml' : ''}</td><td class="n">${x.qty}${x.avail !== x.qty ? `<div class="small mut">${x.qty - x.avail} waiting</div>` : ''}</td><td class="n"><b>${money(x.price)}</b></td></tr>`).join('')}</tbody></table></div>` : '<p class="mut">No perfume with you right now. Use “Order / return” to ask for stock.</p>'}${s.held.length ? `<div class="actions" style="margin-top:8px">${btn('Check my stock', 'resCheck', {}, 'sm')}${s.check ? `<span class="small mut" style="align-self:center">Last check ${fmtDate(s.check.date)}${s.check.status === 'ok' ? ' ✓' : ''}</span>` : ''}</div>` : ''}</div>
       ${reqListCard('res', RES.reqs, ST)}
       <p class="hint">Updated by ${esc(s.business)} on ${esc(fmtDateTime(s.updatedAt))}.</p>` + resShortcuts();
   } else if (RES.tab === 'sell') {
@@ -4090,7 +4093,7 @@ function rlPayload(rid){
   const parcels = Object.values(S.dispatches).filter(d => d.resellerId === rid).sort((x, y) => (y.date || '').localeCompare(x.date || '') || (y.no || '').localeCompare(x.no || '')).slice(0, 10).map(d => ({id:d.id, no:d.no || '', date:d.date || '', courier:d.method === 'hand' ? 'Delivered by hand' : (d.courier || ''), waybill:d.waybill || '', status:d.status === 'delivered' ? 'delivered' : 'dispatched', deliveredDate:d.deliveredDate || '', recvNote:d.recvNote || '', recvLines:Object.fromEntries((d.recvLines || []).map(l => [l.productId, num(l.qty)])), items:(d.lines || []).map(l => ({p:l.productId, name:pName(l.productId), qty:num(l.qty), gift:!!l.gift}))}));
   const pend = (OWN.lreqs?.[rid] || []).map(x => ({no:x.no || x.id, kind:x.kind, at:x.at || '', status:'pending', reason:'', decided:''}));
   const reports = [...pend, ...(r.linkLog || [])].sort((x, y) => (y.at || '').localeCompare(x.at || '')).slice(0, 14);
-  return {name:r.name, town:tName(r.townId), zone:resZone(rid), phone:r.phone || '', biz:bizName(), bizPhone:S.settings.phone || '', whatsapp:S.settings.storeWhatsapp || S.settings.phone || '', held, net:r2(a.net), parcels, hist:rlHist(rid), reports};
+  return {check:r.stockCheck ? {date:r.stockCheck.date, status:r.stockCheck.status} : null, name:r.name, town:tName(r.townId), zone:resZone(rid), phone:r.phone || '', biz:bizName(), bizPhone:S.settings.phone || '', whatsapp:S.settings.storeWhatsapp || S.settings.phone || '', held, net:r2(a.net), parcels, hist:rlHist(rid), reports};
 }
 async function rlPublish(rid, force){
   const r = S.resellers[rid]; if (!r?.linkToken || !FB || !ADM() || FB_ME?.limited) return {err:'not ready'};
@@ -4154,6 +4157,7 @@ function rlListen(){
 function rlValid(rid, a){
   const r = S.resellers[rid], okLine = l => l && S.products[l.p] && Number.isInteger(l.q) && l.q >= 0 && l.q <= 5000;
   if (a.kind === 'settle') return Array.isArray(a.lines) && a.lines.every(l => okLine(l) && l.q > 0) && num(a.amount) >= 0 && num(a.amount) < 1e8 && !!RL_MODES[a.mode];
+  if (a.kind === 'msg' && a.note === 'STOCKCHECK') return typeof a.text === 'string' && Array.isArray(a.lines) && a.lines.length > 0 && a.lines.every(l => okLine(l) && Number.isInteger(l.e) && l.e >= 0 && l.e <= 5000);
   if (a.kind === 'msg') return typeof a.text === 'string' && a.text.trim().length > 0 && a.text.length <= 700;
   if (a.kind === 'received') { const dn = S.dispatches[a.dispatchId]; return !!dn && dn.resellerId === rid && Array.isArray(a.lines) && a.lines.every(okLine); }
   return false;
@@ -4164,15 +4168,17 @@ async function rlActs(rid, token, list){
   const real = list.filter(a => a.kind !== 'ping');
   real.filter(a => a.chk !== good && Date.now() - Date.parse(a.at || 0) > 2 * 86400000).forEach(a => { try { FB.del(`rlinks/${token}/acts/${a.id}`); } catch(e) {} });
   const pendAll = real.filter(a => good && a.chk === good && rlValid(rid, a)).sort((x, y) => (x.at || '').localeCompare(y.at || ''));
-  pendAll.filter(a => a.kind === 'msg').forEach(a => msgFromLink(r, token, a));
-  const pend = pendAll.filter(a => a.kind !== 'msg');
+  const isChk = a => a.kind === 'msg' && a.note === 'STOCKCHECK';
+  pendAll.filter(a => a.kind === 'msg' && !isChk(a)).forEach(a => msgFromLink(r, token, a));
+  const pend = pendAll.filter(a => a.kind !== 'msg' || isChk(a));
   OWN.lreqs = OWN.lreqs || {}; OWN.rlPrimed = OWN.rlPrimed || {}; OWN.rlSeen = OWN.rlSeen || new Set();
-  OWN.lreqs[rid] = pend.map(a => ({...a, date:/^\d{4}-\d{2}-\d{2}$/.test(a.date || '') ? a.date : today(), proof:/^data:image\/(jpeg|png);base64,[A-Za-z0-9+\/=]+$/.test(a.proof || '') ? a.proof : '', ref:String(a.ref || '').slice(0, 80), note:String(a.note || '').slice(0, 400), rid, token, link:true, type:a.kind === 'received' ? 'linkrecv' : 'linkpay'}));
-  pend.forEach(a => { if (OWN.rlSeen.has(a.id)) return; OWN.rlSeen.add(a.id); if (OWN.rlPrimed[rid]) { const t = a.kind === 'received' ? `${r.name} confirmed a parcel` : `${r.name} sent a sales report`; appNotify('New request', t); toast(t + ': it is waiting for your approval'); } });
+  OWN.lreqs[rid] = pend.map(a => ({...a, date:/^\d{4}-\d{2}-\d{2}$/.test(a.date || '') ? a.date : today(), proof:/^data:image\/(jpeg|png);base64,[A-Za-z0-9+\/=]+$/.test(a.proof || '') ? a.proof : '', ref:String(a.ref || '').slice(0, 80), note:String(a.note || '').slice(0, 400), rid, token, link:true, type:a.kind === 'received' ? 'linkrecv' : isChk(a) ? 'linkcheck' : 'linkpay'}));
+  pend.forEach(a => { if (OWN.rlSeen.has(a.id)) return; OWN.rlSeen.add(a.id); if (OWN.rlPrimed[rid]) { const t = a.kind === 'received' ? `${r.name} confirmed a parcel` : isChk(a) ? `${r.name} sent a stock check` : `${r.name} sent a sales report`; appNotify('New request', t); toast(t + ': it is waiting for your approval'); } });
   OWN.rlPrimed[rid] = true; rlSched();
   if (route() === 'portal') render(true); else updatePortalBadge();
 }
 function rlReqText(q){
+  if (q.type === 'linkcheck') return chkSummary(q);
   if (q.type === 'linkrecv') {
     const dn = S.dispatches[q.dispatchId], short = (q.lines || []).map(l => { const it = (dn?.lines || []).find(x => x.productId === l.p); return it && num(l.q) < num(it.qty) ? `${num(it.qty) - num(l.q)} × ${esc(pName(l.p))}` : ''; }).filter(Boolean);
     return `Parcel <b>${esc(dn?.no || '?')}</b> received${q.date ? ' on ' + fmtDate(q.date) : ''} ${short.length ? `<span class="pill bad">short: ${short.join(', ')}</span>` : '<span class="pill good">all items</span>'}${q.note ? `<br>“${esc(q.note)}”` : ''}`;
@@ -4190,6 +4196,7 @@ async function rlDecide(a, status, reason){
 }
 async function rlApprove(q){
   const r = S.resellers[q.rid]; if (!r) return;
+  if (q.type === 'linkcheck') return stockCheckReview(q);
   if (q.type === 'linkpay') {
     const sold = {}; (q.lines || []).forEach(l => { sold[l.p] = (sold[l.p] || 0) + num(l.q); });
     const ref = ((q.mode === 'mtn' || q.mode === 'airtel' ? RL_MODES[q.mode] + ' ' : '') + (q.ref || '')).trim();
@@ -6509,6 +6516,88 @@ function settleDone(rid, lines, amt, kept, date){
   modal(`${r.name}: settlement saved`, `<textarea class="statement-text" readonly>${esc(txt)}</textarea><div class="actions" style="margin-top:8px">${r.phone ? `<a class="btn pri sm" href="${waLink(r.phone, txt)}" target="_blank" rel="noopener">Send on WhatsApp</a>` : ''}${btn('Price list of what is left', 'priceList', {id:rid}, 'sm')}${btn('Full statement', 'resView', {id:rid}, 'sm ghost')}</div>`, null, {nofocus:true});
 }
 
+
+/* ======================= 2.28: reseller stock check and slow stock ======================= */
+/* A reseller counts what she really holds; we compare it with what the hub said and keep the result on her record. */
+const chkLines = q => (q.lines || []).map(l => ({p:l.p || l.productId, c:num(l.p ? l.q : l.qty), e:num(l.e ?? l.expected)})).filter(x => x.p && S.products[x.p]);
+function chkSummary(q){
+  const L = chkLines(q), d = L.filter(x => x.c !== x.e), n = L.reduce((t, x) => t + x.c, 0);
+  const note = q.ref || q.note && q.note !== 'STOCKCHECK' ? `<br>“${esc(String(q.ref || q.note).slice(0, 100))}”` : '';
+  return d.length ? `Counted ${n} bottle${n === 1 ? '' : 's'}: <span class="pill warn">${d.length} difference${d.length === 1 ? '' : 's'}</span><br>${d.map(x => `${esc(pName(x.p))}: counted ${x.c}, list said ${x.e}`).join('<br>')}${note}` : `Counted ${n} bottle${n === 1 ? '' : 's'}: <span class="pill good">everything matches</span>${note}`;
+}
+const chkLabel = r => { const c = r?.stockCheck; if (!c) return '<span class="mut">Never checked</span>'; const ago = daysBetween(c.date, today()); return `${c.status === 'ok' ? '<span class="pill good">Matched</span>' : `<span class="pill warn">${(c.diffs || []).length} difference${(c.diffs || []).length === 1 ? '' : 's'}</span>`} <span class="small mut">${fmtDate(c.date)} · ${ago > 0 ? ago + ' day' + (ago === 1 ? '' : 's') + ' ago' : 'today'}</span>`; };
+let CHK_Q = null;
+function stockCheckReview(q){
+  const r = S.resellers[q.rid]; if (!r) return; CHK_Q = q;
+  const C = compute(), h = C.held[q.rid] || {}, L = chkLines(q), d = L.filter(x => x.c !== x.e), short = d.filter(x => x.c < x.e), moved = L.some(x => num(h[x.p]) !== x.e), n = L.reduce((t, x) => t + x.c, 0);
+  modal(`${r.name}: stock check`, `<p class="hint">Counted on ${fmtDate(q.date || today())}${q.link ? ' through her link' : ' in the app'}. ${q.ref || (q.note && q.note !== 'STOCKCHECK') ? `She wrote: “${esc(String(q.ref || q.note).slice(0, 100))}”` : ''}</p>
+    ${d.length ? `<div class="notice warn" style="margin-bottom:10px"><b>${d.length} difference${d.length === 1 ? '' : 's'}.</b> ${short.length ? `She is missing ${short.reduce((t, x) => t + x.e - x.c, 0)} bottle${short.reduce((t, x) => t + x.e - x.c, 0) === 1 ? '' : 's'}.` : 'She has more than the list says.'}</div>` : `<div class="notice good" style="margin-bottom:10px"><b>Everything matches</b>: ${n} bottle${n === 1 ? '' : 's'}.</div>`}
+    ${moved ? `<p class="small mut">Your records changed after she counted (for example a parcel or a sale was recorded since), so check the numbers below against your books before you act.</p>` : ''}
+    <div class="tw"><table class="t"><thead><tr><th>Perfume</th><th class="n">List said</th><th class="n">She counted</th><th class="n">Difference</th></tr></thead><tbody>${L.map(x => `<tr><td>${esc(pName(x.p))}</td><td class="n">${x.e}</td><td class="n">${x.c}</td><td class="n">${x.c === x.e ? '<span class="pos">OK</span>' : `<b class="${x.c < x.e ? 'neg' : 'pos'}">${x.c - x.e > 0 ? '+' : ''}${x.c - x.e}</b>`}</td></tr>`).join('')}</tbody></table></div>
+    <div class="actions" style="margin-top:12px">${btn(d.length ? 'Save the check, I will sort it out' : 'Confirm the check', 'chkDone', {go:'record'}, 'pri sm')}${short.length ? btn('Save and charge the missing as sold', 'chkDone', {go:'settle'}, 'sm') : ''}</div>
+    ${short.length ? '<p class="small mut" style="margin-top:6px">“Charge the missing as sold” saves the check, then opens Settle with the missing bottles ticked, so she owes for them at her price. You can untick any before saving.</p>' : ''}`, null, {nofocus:true});
+}
+async function finishStockCheck(q, go){
+  const r = S.resellers[q.rid]; if (!r) return; const L = chkLines(q), d = L.filter(x => x.c !== x.e);
+  const rec = {no:q.no || q.id || '', date:/^\d{4}-\d{2}-\d{2}$/.test(q.date || '') ? q.date : today(), via:q.link ? 'link' : 'app', counted:L.reduce((t, x) => t + x.c, 0), status:d.length ? 'diff' : 'ok', diffs:d.map(x => ({p:x.p, c:x.c, e:x.e})), note:String(q.ref || (q.note !== 'STOCKCHECK' ? q.note : '') || '').slice(0, 100)};
+  try {
+    await put('resellers', {...r, stockCheck:rec, stockChecks:[rec, ...(r.stockChecks || [])].slice(0, 12)});
+    if (q.link) await rlDecide(q, 'approved'); else { await FB.update(`portal/${q.rid}/requests/${q.id}`, {status:'approved', decidedAt:FB.now()}); await publishOne(q.rid); fbNotify(r.portalUid, 'Your stock check was received.'); }
+    logNote('check', 'resellers', `${r.name}: stock check ${d.length ? d.length + ' difference' + (d.length === 1 ? '' : 's') : 'matched'}`);
+  } catch(e) { toast(fbMsg(e), true); return; }
+  closeModal(); toast(d.length ? 'Stock check saved with differences' : 'Stock check saved: all matches');
+  if (go === 'settle') { const sold = {}; d.filter(x => x.c < x.e).forEach(x => sold[x.p] = x.e - x.c); settleDayForm(q.rid); document.querySelectorAll('#m-form .sd-q').forEach(i => { i.value = sold[i.dataset.pid] ? Math.min(sold[i.dataset.pid], num(i.max)) : ''; }); settleCalc(); }
+  else render(true);
+}
+function askCheckLink(r){
+  const biz = S.settings.businessName || 'Infinity Fragrances', link = r.linkToken && r.linkOn !== false && rlPin(r).length === 4;
+  const how = link ? ` Open your personal link, tap "Check my stock", count your bottles and fix any number that is different:\n${rlUrl(r)}\n(Type the last 4 digits of your phone number when it asks.)` : r.portalUid ? ' Open the app and tap "Check my stock", count your bottles and fix any number that is different.' : ' Reply with how many bottles of each perfume you have.';
+  return waLink(r.phone, `Hello ${rlFirst(r)}, please count the perfumes you are holding and tell me what you have.${how}\nThank you! ${biz}`);
+}
+
+/* slow stock: perfumes that sit with a reseller without selling */
+const slowDays = () => Math.max(7, Math.round(num(UI.slowDays || S.settings.slowDays)) || 30);
+function resLots(){
+  const lots = {}, sold = {};
+  for (const m of Object.values(S.moves).sort(byDate)) {
+    const rid = m.resellerId, pid = m.productId; if (!rid || !pid) continue;
+    const per = lots[rid] || (lots[rid] = {}), L = per[pid] || (per[pid] = []), q = Math.round(num(m.qty));
+    if (m.kind === 'issue') L.push({date:m.date || '', q});
+    else if (m.kind === 'return' || m.kind === 'sale') {
+      if (m.kind === 'sale') (sold[rid] || (sold[rid] = {}))[pid] = m.date || '';
+      let n = q; while (n > 0 && L.length) { const t = Math.min(n, L[0].q); L[0].q -= t; n -= t; if (!L[0].q) L.shift(); }
+    }
+  }
+  return {lots, sold};
+}
+function slowRows(C, days){
+  days = days || slowDays(); const {lots, sold} = resLots(), t = today(), out = [];
+  for (const rid in lots) {
+    const r = S.resellers[rid]; if (!r) continue;
+    for (const pid in lots[rid]) {
+      const L = lots[rid][pid].filter(x => x.q > 0), held = ((C.held[rid] || {})[pid]) || 0, q = Math.min(held, L.reduce((a, x) => a + x.q, 0)); if (q <= 0 || !L.length) continue;
+      const since = daysBetween(L[0].date || t, t), ls = sold[rid]?.[pid] || '', sinceSale = ls ? daysBetween(ls, t) : null;
+      if (since >= days && (sinceSale == null || sinceSale >= days)) out.push({rid, r, pid, q, since, ls, sinceSale, value:r2(q * resPrice(rid, pid, C))});
+    }
+  }
+  return out.sort((a, b) => b.since - a.since || a.r.name.localeCompare(b.r.name));
+}
+function slowCard(C){
+  const rows = slowRows(C); if (!rows.length) return '';
+  const n = rows.reduce((t, x) => t + x.q, 0), v = rows.reduce((t, x) => t + x.value, 0), by = {}; rows.forEach(x => by[x.rid] = (by[x.rid] || 0) + x.q);
+  const top = Object.entries(by).sort((a, b) => b[1] - a[1]).slice(0, 4);
+  return `<div class="card"><h2>Slow stock with resellers <span class="pill warn">${n}</span></h2><p class="hint">${n} bottle${n === 1 ? '' : 's'} worth ${money(v)} have been with resellers for ${slowDays()}+ days with no sales.</p><ul class="list">${top.map(([rid, q]) => `<li><span><b>${esc(rName(rid))}</b> <span class="small mut">${esc(tName(S.resellers[rid]?.townId))}</span></span><b>${q} bottle${q === 1 ? '' : 's'}</b></li>`).join('')}</ul><div class="actions"><a class="btn sm pri" href="#slowstock">See the full list</a></div></div>`;
+}
+PAGES.slowstock = C => {
+  const days = slowDays(), rows = slowRows(C, days), by = {}; rows.forEach(x => (by[x.rid] = by[x.rid] || []).push(x));
+  const n = rows.reduce((t, x) => t + x.q, 0), v = rows.reduce((t, x) => t + x.value, 0), biz = S.settings.businessName || 'Infinity Fragrances';
+  return head('Slow stock with resellers', `Perfumes that have been with a reseller for ${days}+ days and have not sold in that time. Ask her to push them, or take them back and move them to someone else.`, [30, 45, 60, 90].map(d => btn(d + ' days', 'slowDays', {n:d}, 'sm' + (d === days ? ' pri' : ' ghost'))).join(''))
+    + `<div class="tiles">${tile('Slow bottles', int(n), `${days}+ days, no sales`, n > 0)}${tile('Value at their price', money(v))}${tile('Resellers', int(Object.keys(by).length))}</div>`
+    + (rows.length ? Object.entries(by).sort((a, b) => b[1].reduce((t, x) => t + x.q, 0) - a[1].reduce((t, x) => t + x.q, 0)).map(([rid, L]) => { const r = S.resellers[rid], nn = L.reduce((t, x) => t + x.q, 0);
+      const msg = `Hello ${rlFirst(r)}, these perfumes have been with you for a while without selling:\n${L.map(x => `- ${pName(x.pid)} × ${x.q} (${x.since} days)`).join('\n')}\nPlease try to push them this week. If you cannot sell them, send them back to me so I can move them to another reseller. Thank you! ${biz}`;
+      return `<div class="card"><h2>${esc(r.name)} <span class="small mut">${esc(tName(r.townId))}</span> <span class="pill warn">${nn} bottle${nn === 1 ? '' : 's'}</span></h2><div class="tw"><table class="t"><thead><tr><th>Perfume</th><th class="n">Qty</th><th class="n">With her</th><th class="n">Last sold</th><th class="n">Value</th></tr></thead><tbody>${L.map(x => `<tr><td>${esc(pName(x.pid))}</td><td class="n">${x.q}</td><td class="n">${x.since} days</td><td class="n">${x.ls ? x.sinceSale + ' days ago' : 'never'}</td><td class="n">${money(x.value)}</td></tr>`).join('')}</tbody></table></div><div class="actions" style="margin-top:8px">${r.phone ? `<a class="btn sm pri" href="${waLink(r.phone, msg)}" target="_blank" rel="noopener">Message on WhatsApp</a>` : ''}${btn('Return stock', 'returnStock', {id:rid}, 'sm')}${btn('Reseller', 'resView', {id:rid}, 'sm ghost')}</div></div>`; }).join('') : empty(`Nothing is sitting still. Every perfume with a reseller has sold, or arrived less than ${days} days ago.`));
+};
+
 /* ---------- 2. Customers ---------- */
 const custKey = s => String(s || '').trim().toLowerCase();
 function customerStats(){
@@ -7965,12 +8054,16 @@ const ACT = {
   fbPublish: () => publishAll(false),
   rlLink: d => rlLink(d.id), rlTest: d => rlTest(d.id), rlOn: d => rlOn(d.id, !!d.v), rlNew: d => rlNew(d.id), rlMake: d => rlMake(d.id), rlSendAll: () => rlSendAll(),
   reqOk: d => reqApprove(d.rid, d.id), reqNo: d => reqReject(d.rid, d.id),
+  chkDone: d => finishStockCheck(CHK_Q, d.go), slowDays: d => { UI.slowDays = d.n; render(true); },
   accNew: d => accCreate(d.id, false), accReset: d => confirmBox('Make a new login ID and PIN? The old ones stop working.', () => accCreate(d.id, true), 'Make new login'),
   accRemove: d => { const r = S.resellers[d.id]; confirmBox(`Remove ${esc(r.name)}'s online access? They will no longer be able to sign in.`, async () => { try { await FB.del(`users/${r.portalUid}`); await FB.del(`portal/${r.id}`); } catch(e) {} logNote('login', 'logins', `App access removed for reseller ${r.name}`); await put('resellers', {...r, portalUid:'', portalLogin:''}); ownerListen(); toast('Access removed'); }, 'Remove access'); },
   resIn: async () => { const id = $('#r-login').value.trim().toLowerCase().replace(/\s+/g, ''), pin = $('#r-pin').value.trim(); if (!id || !pin) return $('#fb-err').textContent = 'Type your login ID and PIN.'; FB_ERR = ''; OWNER_SIGNING = false;
     const prevRole = APP_ROLE; APP_ROLE = 'reseller'; RES_UNLOCKED = true; PIN_FAILS = 0;
     try { await fbLoad(); fbStart(); await FB.signIn(id.includes('@') ? id : `${id}@${RES_DOMAIN}`, pin); await setCfg({appRole:'reseller'}); await savePinHash(pin); resSkinOn(true); }
     catch(x) { APP_ROLE = prevRole; RES_UNLOCKED = false; const el = $('#fb-err'); if (el) el.textContent = fbMsg(x); else { FB_ERR = fbMsg(x); render(true); } } },
+  resCheck: () => { const H = resAvail(); if (!H.length) return;
+    modal('Check my stock', `<p class="hint">Count the bottles you really have. Change any number that is different from the list, then send.</p><div class="tw"><table class="t"><thead><tr><th>Perfume</th><th class="n">List says</th><th class="n">I counted</th></tr></thead><tbody>${H.map(x => `<tr><td>${esc(x.name)}${x.size ? ' ' + esc(x.size) + 'ml' : ''}</td><td class="n">${x.qty}</td><td class="n"><input type="number" name="c_${x.productId}" min="0" max="999" step="1" value="${x.qty}" style="width:76px;text-align:right" required></td></tr>`).join('')}</tbody></table></div><label for="f-cn">Note (optional)<input id="f-cn" name="note" maxlength="100" placeholder="e.g. one bottle was broken"></label>`,
+      async (d, f) => { const lines = H.map(x => ({productId:x.productId, name:x.name, expected:x.qty, qty:Math.max(0, Math.min(999, Math.round(num(d['c_' + x.productId]))))})); resSubmit('stockcheck', {lines, note:(d.note || '').trim().slice(0, 100), date:today()}); }, {label:'Send my count'}); },
   resTab: d => { closeModal(); window.scrollTo(0, 0); RES.tab = d.k; render(true); window.scrollTo(0, 0); },
   rsPlus: d => { const x = resAvail().find(y => y.productId === d.id), sc = RES.sc || (RES.sc = {}), q = (sc[d.id] || 0) + 1; if (x && q > x.avail) return toast(`You have only ${x.avail}.`, true); sc[d.id] = q; $('#rq-' + d.id).textContent = q; $('#rs-cart').innerHTML = resCartBar(); },
   rsMinus: d => { const sc = RES.sc || (RES.sc = {}); sc[d.id] = Math.max(0, (sc[d.id] || 0) - 1); $('#rq-' + d.id).textContent = sc[d.id]; $('#rs-cart').innerHTML = resCartBar(); },
