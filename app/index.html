@@ -174,6 +174,7 @@ form legend{font-size:12.5px;font-weight:700;color:var(--muted);padding:0 4px}
 .thumb img{width:100%;height:100%;object-fit:contain}
 .tp-in{width:84px;text-align:right}
 .pf-photo{display:flex;gap:14px;align-items:center;margin:0 0 14px}.pf-ph{width:92px;height:120px;border:1px dashed var(--line);border-radius:10px;background:#fff;display:grid;place-items:center;overflow:hidden;font-size:11px;color:#8a8170;text-align:center;flex:none;padding:4px}.pf-ph img{width:100%;height:100%;object-fit:contain}.pf-pb{flex:1;min-width:0}.pf-pb .small{margin-top:8px}.pf-pb .small.bad{color:#b42318}
+.cmp-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:12px}.cmp-ag{border:1px solid var(--line);border-radius:12px;padding:12px;background:var(--surface);display:flex;flex-direction:column;gap:6px}.cmp-ag h3{margin:0;font-size:15px}.cmp-ag .actions{margin-top:auto}.cmp-it{flex-wrap:wrap;gap:8px 12px;align-items:flex-start}.cmp-it>div:first-child{flex:1 1 230px;min-width:0}.cmp-file{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin:6px 0}
 .pf-file{position:absolute;width:1px;height:1px;opacity:0;overflow:hidden;pointer-events:none}.pf-pick{display:inline-flex;cursor:pointer}
 .tool{display:grid;grid-template-columns:330px minmax(0,1fr);gap:18px;align-items:start}
 @media (max-width:980px){.tool{grid-template-columns:1fr}}
@@ -1234,8 +1235,8 @@ const DEFAULT_SETTINGS = {
   defaultCommType:'fixed', defaultCommValue:20, tierMin:200, tierFixed:20, tierPct:10, settlementDay:10, courier:'Platinum', tagline:'Smell good. Live infinitely.', lowStock:5,
   opening:{cash:0, momo:0, bank:0}, openingDate:''
 };
-const COLS = ['towns','resellers','products','moves','cash','dispatches','images','receipts','promos','customers','invoices','suppliers','payslips','cashups','logs','positions','staff','spay'];
-const S = {towns:{}, resellers:{}, products:{}, moves:{}, cash:{}, dispatches:{}, images:{}, receipts:{}, promos:{}, customers:{}, invoices:{}, suppliers:{}, payslips:{}, cashups:{}, logs:{}, positions:{}, staff:{}, spay:{}, settings:{...DEFAULT_SETTINGS}};
+const COLS = ['towns','resellers','products','moves','cash','dispatches','images','receipts','promos','customers','invoices','suppliers','payslips','cashups','logs','positions','staff','spay','compliance','cfiles'];
+const S = {towns:{}, resellers:{}, products:{}, moves:{}, cash:{}, dispatches:{}, images:{}, receipts:{}, promos:{}, customers:{}, invoices:{}, suppliers:{}, payslips:{}, cashups:{}, logs:{}, positions:{}, staff:{}, spay:{}, compliance:{}, cfiles:{}, settings:{...DEFAULT_SETTINGS}};
 let DB = null, MODE = 'connecting', DL = null;
 const loaded = {};
 const UI = {month: thisMonth(), town:'', status:'active', q:'', year: String(new Date().getFullYear())};
@@ -1616,7 +1617,7 @@ function monthStats(m){
 
 /* ---------- render ---------- */
 const PAGES = {};
-const ROUTES = ['dashboard','messages','approvals','contacts','feedback','hiring','staff','ratings','riders','links','shopsales','shopstock','shopstaff','shopcust','shopbuild','ideas','resapps','empagree','payroll','logins','access','updates','help','pos','orders','customers','portal','invoices','suppliers','broadcast','activity','settlement','leaderboard','team','planner','profit','reminders','agreements','resellers','commissions','payslips','debtors','products','stocktake','slowstock','shops','stock','purchases','dispatch','sales','cashbook','expenses','promos','catalogue','adverts','shopscreen','studio','prospects','monthreport','reports','setup','company'];
+const ROUTES = ['dashboard','messages','approvals','contacts','feedback','hiring','staff','ratings','riders','links','shopsales','shopstock','shopstaff','shopcust','shopbuild','ideas','resapps','empagree','payroll','logins','access','updates','help','pos','orders','customers','portal','invoices','suppliers','broadcast','activity','settlement','leaderboard','team','planner','profit','reminders','agreements','resellers','commissions','payslips','debtors','products','stocktake','slowstock','compliance','shops','stock','purchases','dispatch','sales','cashbook','expenses','promos','catalogue','adverts','shopscreen','studio','prospects','monthreport','reports','setup','company'];
 function route(){ const h = location.hash.slice(1); return ROUTES.includes(h) ? h : 'dashboard'; }
 const GROUPS = [
   {label:'Dashboard', tabs:[['dashboard','Dashboard'],['approvals','Approvals'],['feedback','Suggestions'],['contacts','Contacts']]},
@@ -1629,6 +1630,7 @@ const GROUPS = [
   {label:'Resellers', tabs:[['resellers','Towns & resellers'],['portal','Requests & logins'],['resapps','Applications'],['settlement','Settlement day'],['reminders','Reminders'],['team','Recruits & bonuses'],['leaderboard','Leaderboard'],['slowstock','Slow stock'],['agreements','Reseller agreements']]},
   {label:'Human Resources', tabs:[['hiring','Careers & applications'],['staff','Staff'],['empagree','Employee agreements']]},
   {label:'Finance', parts:[['Money', [['cashbook','Cash book'],['expenses','Expenses'],['invoices','Invoices & quotes'],['debtors','Money owed']]], ['Pay', [['payroll','Payroll'],['commissions','Reseller commissions'],['payslips','Reseller payslips']]], ['Reports & tax', [['monthreport','Monthly report'],['reports','Profit & reports'],['profit','Profit by perfume'],['company','Company profile & tax']]]]},
+  {label:'Compliance', tabs:[['compliance','Compliance']]},
   {label:'Marketing', tabs:[['promos','Promotions'],['adverts','Flyers & adverts'],['shopscreen','Shop screen'],['broadcast','WhatsApp broadcast'],['studio','Photo studio'],['prospects','Prospects & advice']]},
   {label:'Users & Access', tabs:[['logins','All logins'],['access','Access by position'],['activity','Activity log']]},
   {label:'Settings', tabs:[['setup','Settings & backup'],['updates','App updates'],['help','Help']]}
@@ -1688,7 +1690,7 @@ const monthFilter = () => `<label for="f-month">Month <input type="month" id="f-
 const empty = t => `<div class="empty">${t}</div>`;
 
 /* Dashboard */
-PAGES.dashboard = C => { return dashboardV1(C).replace('<!--GOALS-->', lowStockCard(C) + slowCard(C) + celebrateCard() + goalsCard()); };
+PAGES.dashboard = C => { return dashboardV1(C).replace('<!--GOALS-->', lowStockCard(C) + slowCard(C) + cmpComplianceCard() + celebrateCard() + goalsCard()); };
 const dashboardV1 = C => {
   const m = thisMonth(), s = monthStats(m), last = monthStats(addMonths(m, -1));
   const totalMoney = C.bal.cash + C.bal.momo + C.bal.bank;
@@ -2108,7 +2110,7 @@ PAGES.reports = C => {
 PAGES.setup = C => {
   if (APP_ROLE === 'manager') return mgrSetup();
   const st = S.settings, o = st.opening || {};
-  const counts = COLS.map(c => `${Object.keys(S[c]).length} ${c === 'moves' ? 'stock & sales entries' : c === 'cash' ? 'cash book entries' : c === 'images' ? 'product photos' : c}`).join(' · ');
+  const counts = COLS.map(c => `${Object.keys(S[c]).length} ${c === 'moves' ? 'stock & sales entries' : c === 'cash' ? 'cash book entries' : c === 'images' ? 'product photos' : c === 'cfiles' ? 'compliance files' : c}`).join(' · ');
   return head('Settings &amp; backup', 'Commission rules, opening balances and backups.')
     + `<div class="cols">
       <div class="card"><h2>Business ${btn('Edit', 'setBiz', {}, 'sm')}</h2><dl class="kv"><dt>Name</dt><dd>${esc(st.businessName)}</dd><dt>Owner</dt><dd>${esc(st.ownerName || '—')}</dd><dt>Phone</dt><dd>${esc(st.phone || '—')}</dd><dt>Email</dt><dd>${esc(st.email || '—')}</dd><dt>Address</dt><dd>${esc(st.address || 'Lusaka, Zambia')}</dd><dt>Currency</dt><dd>${esc(st.currency)}</dd><dt>Settlement day</dt><dd>${sDay()}th of every month</dd><dt>Courier</dt><dd>${esc(st.courier || '—')}</dd><dt>Tagline</dt><dd>${esc(st.tagline || '—')}</dd><dt>Low stock alert</dt><dd>${num(st.lowStock)} bottles (unless set per product)</dd></dl></div>
@@ -2703,8 +2705,9 @@ function fixNumbers(o){
 }
 
 /* ======================= Version 2.0 ======================= */
-const APP_VERSION = '2.28.0';
+const APP_VERSION = '2.29.0';
 const CHANGELOG = [
+  ['2.29.0', '22 Dec 2026', ['New: Compliance tab with links to PACRA, ZRA, NAPSA, NHIMA, WCFCB, the council, ZABS, CCPC and ZDA, each with what it is for', 'Save your licences and certificates with their number, dates and a photo or PDF. The page shows what is overdue or due in 30 days, and the dashboard shows a card when something needs attention', 'A checklist of common documents, your PACRA and TPIN numbers from the Company profile, and your own links (for example a Google Drive folder). Owner only by default']],
   ['2.28.0', '22 Dec 2026', ['New: reseller stock check. A reseller opens her link (or the app), taps "Check my stock", counts her bottles and sends it. You see the differences, save the check, and can charge missing bottles as sold. Tap "Ask for stock check" on a reseller to send her the request on WhatsApp', 'New: Slow stock page (Resellers menu) and a dashboard card list perfumes that have sat with a reseller for 30, 45, 60 or 90 days without selling, with a WhatsApp message and Return stock button for each reseller']],
   ['2.27.4', '11 Dec 2026', ['New: reseller sent money but no list? Tap Settle, type the money, then tap "No list? Pick the bottles from this money". The hub takes the oldest stock first, works out how many bottles that money covers after her commission, and fills them in for you. Any small leftover you choose: keep it as part-payment, or count the next bottle as sold with her still owing the rest. You check everything before saving']],
   ['2.27.3', '11 Dec 2026', ['Fixed: stock already sent to a reseller keeps the price on its delivery note. Before, if a dispatch had no price saved on the line, changing the perfume\'s own price changed what the reseller\'s price list and sales showed (for example Noble Blush showed K100 for Idah instead of the K150 on her delivery note)']],
@@ -2780,10 +2783,10 @@ const lockOn = () => APP_ROLE !== 'manager' && users().length > 0;
 async function sha(s){ const b = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(s)); return [...new Uint8Array(b)].map(x => x.toString(16).padStart(2, '0')).join(''); }
 function allowed(r){
   if (r === 'approvals' && FB_ME?.limited && APP_ROLE === 'manager') return false;
-  if (APP_ROLE === 'manager') return !!SESSION && (FB_ME?.limited ? (r === 'setup' || r === 'help' || r === 'updates' || r === 'messages' || (FB_ME.screens || []).some(k => k === r || SCREEN_ALIAS[r] === k)) : !['activity', 'logins', 'access'].includes(r));
+  if (APP_ROLE === 'manager') return !!SESSION && (FB_ME?.limited ? (r === 'setup' || r === 'help' || r === 'updates' || r === 'messages' || (FB_ME.screens || []).some(k => k === r || SCREEN_ALIAS[r] === k)) : !['activity', 'logins', 'access', 'compliance'].includes(r));
   if (!lockOn()) return true; if (!SESSION) return false;
   if (SESSION.role === 'owner') return true;
-  if (SESSION.role === 'manager') return !['setup', 'activity', 'logins', 'access'].includes(r);
+  if (SESSION.role === 'manager') return !['setup', 'activity', 'logins', 'access', 'compliance'].includes(r);
   return ['pos', 'customers'].includes(r);
 }
 const firstAllowed = () => ROUTES.find(allowed) || 'pos';
@@ -2829,13 +2832,13 @@ function userForm(u = {}){
 }
 
 /* ---------- activity log ---------- */
-const LOG_SKIP = new Set(['logs']);
+const LOG_SKIP = new Set(['logs', 'cfiles']);
 function logNote(action, col, summary){
   const e = {id:uid(), at:nowISO(), user:SESSION?.name || (lockOn() ? 'Unknown' : (S.settings.ownerName || 'Admin')), action, col, docId:'', summary};
   S.logs[e.id] = e; syncPush('logs', e);
   if (DB) { const {id, ...b} = e; DB.collection('logs').doc(id).set(b).catch(() => {}); } else saveLocal();
 }
-const COL_LABEL = {suggestions:'Suggestions', ratings:'Customer ratings', orders:'Online order', requests:'Reseller / shop request', logins:'Login', applications:'Application', towns:'Town', resellers:'Reseller', products:'Product', moves:'Stock / sale', cash:'Cash book', dispatches:'Dispatch note', images:'Photo', receipts:'Receipt', promos:'Promotion', customers:'Customer', invoices:'Invoice / quote', suppliers:'Supplier', payslips:'Payslip', cashups:'Cash-up', settings:'Settings'};
+const COL_LABEL = {suggestions:'Suggestions', ratings:'Customer ratings', orders:'Online order', requests:'Reseller / shop request', logins:'Login', applications:'Application', towns:'Town', resellers:'Reseller', products:'Product', moves:'Stock / sale', cash:'Cash book', dispatches:'Dispatch note', images:'Photo', receipts:'Receipt', promos:'Promotion', customers:'Customer', invoices:'Invoice / quote', suppliers:'Supplier', payslips:'Payslip', cashups:'Cash-up', compliance:'Compliance document', cfiles:'Compliance file', settings:'Settings'};
 const MOVE_LABEL = {purchase:'Received', issue:'Dispatched', return:'Returned', adjust:'Adjusted', sale:'Sale', transfer:'Transfer'};
 function docSummary(col, d){
   if (!d) return '';
@@ -2844,6 +2847,7 @@ function docSummary(col, d){
   if (col === 'receipts') return `${d.no} · ${money(d.total)}`;
   if (col === 'dispatches') return `${d.no} to ${dnTo(d)}`;
   if (col === 'invoices') return `${d.no} · ${d.customer || ''}`;
+  if (col === 'compliance') return d.title || '';
   if (col === 'images') return /^sb_/.test(d.id) ? 'Shop builder site photo' : /^ss_/.test(d.id) ? 'Shop screen picture' : `${/^hd_/.test(d.id) ? 'HD photo' : 'Photo'} for ${pName(String(d.id).replace(/^hd_/, ''))}`;
   return d.name || d.no || d.id || '';
 }
@@ -9668,6 +9672,124 @@ async function msgFromLink(r, token, a){
   try { await FB.batch(ops); await FB.update(`rlinks/${token}/acts/${a.id}`, {done:true, status:'read'}); } catch(e) { MSG.linkSeen.delete(a.id); return; }
   inboxAdd('admin', '', `${r.name} (link): ${text.slice(0, 140)}`, 'msg:' + tid); appNotify(r.name, text); toast(`New message from ${r.name}`); rlSched();
 }
+
+/* ======================= 2.29: compliance (agency links, licences, certificates) ======================= */
+const CMP_AGENCIES = [
+  {n:'PACRA', full:'Patents and Companies Registration Agency', what:'Registering a business or company, annual returns, changes of address or directors, trademarks and patents.', tel:'5111', mail:'pro@pacra.org.zm',
+    links:[['PACRA website', 'https://www.pacra.org.zm/'], ['Business registration portal', 'https://portal.pacra.org.zm/signin'], ['Trademarks and patents', 'https://iponline.pacra.org.zm/']]},
+  {n:'ZRA', full:'Zambia Revenue Authority', what:'TPIN, tax returns and payments, tax clearance certificate. Use TaxOnline on the web or the TaxOnApp phone app.',
+    links:[['ZRA website', 'https://www.zra.org.zm/'], ['TaxOnline', 'https://taxonline.zra.org.zm']]},
+  {n:'NAPSA', full:'National Pension Scheme Authority', what:'Pension scheme. Employers register and pay monthly contributions for their staff.',
+    links:[['NAPSA website', 'https://www.napsa.co.zm/'], ['eNAPSA', 'https://enapsa.napsa.co.zm/'], ['iCARE e-services', 'https://icare.napsa.co.zm/auth/signin']]},
+  {n:'NHIMA', full:'National Health Insurance Management Authority', what:'Health insurance. Employers register using their PACRA number and TPIN.', tel:'8000 (toll free)',
+    links:[['NHIMA website', 'https://nhima.co.zm'], ['Employer portal', 'https://enhima.nhima.co.zm']]},
+  {n:'WCFCB', full:'Workers\u2019 Compensation Fund Control Board', what:'Compensation for workers hurt or made ill at work. Every employer of workers registers and pays an annual assessment.',
+    links:[['WCFCB website', 'https://www.workers.com.zm/']]},
+  {n:'Lusaka City Council', full:'Lusaka City Council', what:'Business levy, health permit and fire certificate for your shop or office. Council payments run on ZamPortal. If you trade from another town, use that town\u2019s council.',
+    links:[['ZamPortal (council services)', 'https://eservices.gov.zm/'], ['Council website', 'https://www.lcc.gov.zm/']]},
+  {n:'ZABS', full:'Zambia Bureau of Standards', what:'Standards and product certification. Ask them whether your perfumes need a test or a standards mark.',
+    links:[['ZABS website', 'https://www.zabs.org.zm/']]},
+  {n:'CCPC', full:'Competition and Consumer Protection Commission', what:'Consumer protection and fair trading: complaints, misleading adverts and unfair trade practices.',
+    links:[['CCPC website', 'https://www.ccpc.org.zm/']]},
+  {n:'ZDA', full:'Zambia Development Agency', what:'Guidance on starting and growing a business, business licences and investment support.',
+    links:[['ZDA website', 'https://www.zda.org.zm/']]}
+];
+const CMP_PRESETS = [
+  {k:'inc', title:'Certificate of incorporation or registration', agency:'PACRA', note:'Proof that the business is registered.'},
+  {k:'annret', title:'PACRA annual return', agency:'PACRA', note:'Keep the filing receipt each year.'},
+  {k:'tpin', title:'TPIN certificate', agency:'ZRA', note:''},
+  {k:'tcc', title:'Tax clearance certificate', agency:'ZRA', note:'Needs renewing. Put the expiry date in "Next due or expires".'},
+  {k:'vat', title:'VAT registration certificate (if registered)', agency:'ZRA', note:''},
+  {k:'napsa', title:'NAPSA employer registration', agency:'NAPSA', note:'For staff you employ.'},
+  {k:'nhima', title:'NHIMA employer registration', agency:'NHIMA', note:'For staff you employ.'},
+  {k:'wcfcb', title:'Workers\u2019 compensation registration or clearance', agency:'WCFCB', note:'For staff you employ.'},
+  {k:'levy', title:'Business levy or trading licence', agency:'Lusaka City Council', note:'Renewed with the council.'},
+  {k:'health', title:'Health permit', agency:'Lusaka City Council', note:''},
+  {k:'fire', title:'Fire certificate', agency:'Lusaka City Council', note:''},
+  {k:'zabs', title:'ZABS certificate or test report (if needed)', agency:'ZABS', note:'Ask ZABS whether your products need one.'},
+  {k:'lease', title:'Shop or office lease', agency:'Landlord', note:''},
+  {k:'insure', title:'Insurance policy', agency:'Insurer', note:''}
+];
+const CMP_MAX = 350000; /* biggest file kept, as characters of data: about 260 KB of file */
+const cmpItems = () => Object.values(S.compliance || {}).filter(x => x.kind !== 'link');
+const cmpLinks = () => Object.values(S.compliance || {}).filter(x => x.kind === 'link').sort((a, b) => String(a.title || '').localeCompare(String(b.title || '')));
+const cmpStatus = it => { if (!it.due) return {k:'none', d:null}; const d = daysBetween(today(), it.due); return {k:d < 0 ? 'over' : d <= 30 ? 'soon' : 'ok', d}; };
+const cmpPill = it => { const s = cmpStatus(it), n = Math.abs(s.d || 0), p = n === 1 ? '' : 's';
+  return s.k === 'none' ? '<span class="pill">No due date</span>' : s.k === 'over' ? `<span class="pill bad">Overdue by ${n} day${p}</span>` : s.k === 'soon' ? `<span class="pill warn">${s.d === 0 ? 'Due today' : `Due in ${n} day${p}`}</span>` : `<span class="pill good">Valid</span>`; };
+const cmpUrl = u => { u = String(u || '').trim(); return u && !/^https?:\/\//i.test(u) ? 'https://' + u : u; };
+const cmpOpen = (label, url, cls = '') => `<a class="btn sm ${cls}" href="${esc(url)}" target="_blank" rel="noopener noreferrer">${esc(label)}</a>`;
+function cmpComplianceCard(){
+  if (!allowed('compliance')) return '';
+  const rows = cmpItems().filter(it => { const k = cmpStatus(it).k; return k === 'over' || k === 'soon'; }).sort((a, b) => String(a.due).localeCompare(String(b.due)));
+  if (!rows.length) return '';
+  const over = rows.filter(it => cmpStatus(it).k === 'over').length;
+  return `<div class="card"><h2>Compliance <span class="pill ${over ? 'bad' : 'warn'}">${rows.length}</span></h2><p class="hint">${over ? `${over} overdue. ` : ''}Licences and certificates that are overdue or due in the next 30 days.</p><ul class="list">${rows.slice(0, 4).map(it => `<li><span><b>${esc(it.title)}</b> <span class="small mut">${esc(it.agency || '')}</span></span>${cmpPill(it)}</li>`).join('')}</ul><div class="actions"><a class="btn sm pri" href="#compliance">Open Compliance</a></div></div>`;
+}
+PAGES.compliance = () => {
+  const items = cmpItems().sort((a, b) => (a.due ? 0 : 1) - (b.due ? 0 : 1) || String(a.due || '').localeCompare(String(b.due || '')) || String(a.title || '').localeCompare(String(b.title || '')));
+  const over = items.filter(x => cmpStatus(x).k === 'over').length, soon = items.filter(x => cmpStatus(x).k === 'soon').length, have = new Set(items.map(x => x.preset).filter(Boolean)), co = coInfo(), mine = cmpLinks();
+  const num1 = (l, v) => `<li><span>${l}</span><b>${v ? esc(v) : '<span class="mut">Not added yet</span>'}</b></li>`;
+  return head('Compliance', 'Official websites, your licences and certificates, and when each one is due.', btn('+ Add a document or licence', 'cmpAdd', {}, 'pri') + btn('+ Add a link', 'cmpLinkAdd'))
+    + `<div class="tiles">${tile('Documents saved', int(items.length), `${items.filter(x => x.hasFile).length} with a file`)}${tile('Due in 30 days', int(soon), 'check these soon', soon > 0)}${tile('Overdue', int(over), over ? 'renew these now' : 'none', over > 0)}</div>`
+    + `<div class="card"><h2>Your documents and licences</h2>` + (items.length ? `<ul class="list">${items.map(it => `<li class="cmp-it"><div><b>${esc(it.title)}</b> ${cmpPill(it)}<div class="small mut">${[it.agency, it.ref ? 'No. ' + it.ref : '', it.issued ? 'Issued ' + fmtDate(it.issued) : '', it.due ? 'Due or expires ' + fmtDate(it.due) : ''].filter(Boolean).map(esc).join(' · ')}</div>${it.note ? `<div class="small">${esc(it.note)}</div>` : ''}${it.hasFile ? `<div class="small mut">File: ${esc(it.fileName || 'saved')}</div>` : ''}</div>
+      <div class="actions">${it.hasFile && /^image\//.test(it.fileType || '') ? btn('View', 'cmpView', {id:it.id}, 'sm') : ''}${it.hasFile ? btn('Download', 'cmpDl', {id:it.id}, 'sm') : ''}${it.link ? cmpOpen('Open link', cmpUrl(it.link), '') : ''}${btn('Edit', 'cmpEdit', {id:it.id}, 'sm ghost')}${btn('Delete', 'cmpDel', {id:it.id}, 'sm ghost')}</div></li>`).join('')}</ul>`
+      : '<p class="hint">Nothing saved yet. Tap "Add" next to a document below, or use "+ Add a document or licence".</p>') + `</div>`
+    + `<div class="card"><h2>Common documents to keep</h2><p class="hint">Tap Add to save one with its number, dates and a photo or PDF. Ask each agency which of these apply to your business.</p><ul class="list">${CMP_PRESETS.map(p => `<li class="cmp-it"><div><b>${esc(p.title)}</b><div class="small mut">${esc(p.agency)}</div></div><div class="actions">${have.has(p.k) ? '<span class="pill good">Saved</span>' : btn('Add', 'cmpAdd', {k:p.k}, 'sm')}</div></li>`).join('')}</ul></div>`
+    + `<div class="card"><h2>Official websites</h2><p class="hint">Each button opens the agency in a new tab. Sign-ins are on their own websites; nothing is stored here.</p><div class="cmp-grid">${CMP_AGENCIES.map(a => `<div class="cmp-ag"><h3>${esc(a.n)}</h3><div class="small mut">${esc(a.full)}</div><div class="small">${esc(a.what)}</div>${a.tel || a.mail ? `<div class="small mut">${[a.tel ? 'Call ' + esc(a.tel) : '', a.mail ? esc(a.mail) : ''].filter(Boolean).join(' · ')}</div>` : ''}<div class="actions">${a.links.map(([l, u], i) => cmpOpen(l, u, i ? 'ghost' : 'pri')).join('')}</div></div>`).join('')}</div></div>`
+    + `<div class="card"><h2>Your business numbers</h2><ul class="list">${num1('Registered name', co.legalName || bizName())}${num1('PACRA registration number', co.pacraNo)}${num1('Date of registration', co.regDate ? fmtDate(co.regDate) : '')}${num1('ZRA TPIN', co.tpin)}${num1('Tax status', co.taxStatus)}</ul><div class="actions"><a class="btn sm" href="#company">Edit in Company profile</a></div></div>`
+    + `<div class="card"><h2>Your own links</h2>` + (mine.length ? `<ul class="list">${mine.map(l => `<li class="cmp-it"><div><b>${esc(l.title)}</b>${l.note ? `<div class="small mut">${esc(l.note)}</div>` : ''}</div><div class="actions">${cmpOpen('Open', cmpUrl(l.url), 'pri')}${btn('Edit', 'cmpLinkEdit', {id:l.id}, 'sm ghost')}${btn('Delete', 'cmpDel', {id:l.id}, 'sm ghost')}</div></li>`).join('')}</ul>` : '<p class="hint">Add any other website you use, such as a Google Drive folder with your certificates.</p>') + `</div>`
+    + `<p class="hint">Links are to each agency\u2019s own websites. Requirements and due dates are set by the agencies and can change, so confirm with them. The due dates on this page are only the ones you enter.</p>`;
+};
+function cmpForm(id, pk){
+  const pre = CMP_PRESETS.find(p => p.k === pk), it = id ? S.compliance[id] : null, v = it || (pre ? {title:pre.title, agency:pre.agency, note:pre.note, preset:pre.k} : {}), fileOld = it && it.hasFile;
+  let fData = '', fName = '', fType = '';
+  modal(it ? 'Edit document' : 'Add a document or licence',
+    `<label for="f-ct">What is it?<input id="f-ct" name="title" value="${esc(v.title || '')}" placeholder="e.g. Tax clearance certificate" required></label>
+    <div class="grid2"><label for="f-ca">Agency or issuer<input id="f-ca" name="agency" list="cmp-ag" value="${esc(v.agency || '')}" placeholder="e.g. ZRA"><datalist id="cmp-ag">${CMP_AGENCIES.map(a => `<option value="${esc(a.n)}">`).join('')}</datalist></label><label for="f-cr">Number on it<input id="f-cr" name="ref" value="${esc(v.ref || '')}" placeholder="certificate or reference number"></label></div>
+    <div class="grid2"><label for="f-ci">Date issued<input id="f-ci" type="date" name="issued" value="${esc(v.issued || '')}"></label><label for="f-cd">Next due or expires<input id="f-cd" type="date" name="due" value="${esc(v.due || '')}"></label></div>
+    <label for="f-cl">Link (optional)<input id="f-cl" name="link" value="${esc(v.link || '')}" placeholder="e.g. a Google Drive link to the full file"></label>
+    <label for="f-cn">Notes<textarea id="f-cn" name="note" rows="2">${esc(v.note || '')}</textarea></label>
+    <div class="cmp-file"><label class="btn sm pri pf-pick" for="f-cfile">${fileOld ? 'Replace file' : 'Attach photo or PDF'}</label><input id="f-cfile" class="pf-file" name="cfile" type="file" accept="image/*,application/pdf" aria-label="Attach a photo or PDF"><span id="cf-note" class="small mut">${fileOld ? esc('Saved: ' + (it.fileName || 'file')) : 'Optional. Small files only (about 250 KB). For bigger ones, save a link above.'}</span></div>
+    ${fileOld ? '<label class="check"><input type="checkbox" name="rmfile"> Remove the saved file</label>' : ''}`,
+    async d => {
+      const title = String(d.title || '').trim(); if (!title) throw Error('Enter what the document is.');
+      if (d.issued && d.due && d.due < d.issued) throw Error('The due date is before the date issued.');
+      const nid = (it && it.id) || uid(), rec = {...(it || {}), id:nid, kind:'item', title, agency:String(d.agency || '').trim(), ref:String(d.ref || '').trim(), issued:d.issued || '', due:d.due || '', link:cmpUrl(d.link), note:String(d.note || '').trim(), preset:(it && it.preset) || (pre && pre.k) || ''};
+      if (fData) { await put('cfiles', {id:nid, name:fName, type:fType, data:fData}); rec.hasFile = true; rec.fileName = fName; rec.fileType = fType; }
+      else if (d.rmfile && it) { rec.hasFile = false; delete rec.fileName; delete rec.fileType; if (S.cfiles[nid]) await del('cfiles', nid); }
+      await put('compliance', rec); toast(it ? 'Saved' : 'Document added');
+    }, {label:it ? 'Save changes' : 'Save', nofocus:!!it});
+  const inp = $('#f-cfile'), note = $('#cf-note');
+  if (inp) inp.addEventListener('change', async () => {
+    const f = inp.files[0]; if (!f) return; fData = ''; note.classList.remove('bad');
+    try {
+      if (/^image\//.test(f.type)) { fData = await shrinkImage(f, 1500, CMP_MAX); fType = 'image/jpeg'; fName = (f.name.replace(/\.[^.]*$/, '') || 'photo') + '.jpg'; }
+      else if (f.type === 'application/pdf' || /\.pdf$/i.test(f.name)) {
+        fData = await new Promise((res, rej) => { const r = new FileReader(); r.onerror = () => rej(Error('Could not read that file.')); r.onload = () => res(String(r.result)); r.readAsDataURL(f); });
+        fData = fData.replace(/^data:[^;,]*/, 'data:application/pdf'); fType = 'application/pdf'; fName = f.name;
+      } else throw Error('Choose a photo or a PDF.');
+      if (fData.length > CMP_MAX) { const kb = Math.round(f.size / 1024); fData = ''; inp.value = ''; throw Error(`That file is too big (${kb} KB). Keep it in Google Drive and paste the link above instead, or send a smaller photo.`); }
+      note.textContent = `Ready: ${fName}. It is saved when you tap Save.`;
+    } catch(e) { fData = ''; inp.value = ''; note.classList.add('bad'); note.textContent = e.message || 'Could not read that file.'; }
+  });
+}
+function cmpLinkForm(id){
+  const l = id ? S.compliance[id] : {};
+  modal(id ? 'Edit link' : 'Add a link', `<label for="f-ln">Name<input id="f-ln" name="title" value="${esc(l.title || '')}" placeholder="e.g. Certificates folder on Google Drive" required></label><label for="f-lu">Website address<input id="f-lu" name="url" value="${esc(l.url || '')}" placeholder="https://" required></label><label for="f-lo">Note (optional)<input id="f-lo" name="note" value="${esc(l.note || '')}"></label>`,
+    async d => { const url = cmpUrl(d.url); if (!/^https?:\/\/[^\s.]+\.[^\s]+$/i.test(url)) throw Error('Enter a website address, like https://example.com'); await put('compliance', {...l, kind:'link', title:String(d.title).trim(), url, note:String(d.note || '').trim()}); toast('Link saved'); }, {label:'Save'});
+}
+function cmpDownload(id){
+  const f = S.cfiles[id], it = S.compliance[id]; if (!f || !f.data) return toast('There is no file saved for this one.', true);
+  const m = /^data:([^;,]+)(?:;base64)?,([\s\S]*)$/.exec(f.data); if (!m) return toast('That file could not be opened.', true);
+  const bin = atob(m[2]), u = new Uint8Array(bin.length); for (let i = 0; i < bin.length; i++) u[i] = bin.charCodeAt(i);
+  saveFile(f.name || ((it && it.title) || 'document') + (m[1] === 'application/pdf' ? '.pdf' : '.jpg'), new Blob([u], {type:m[1]}));
+}
+Object.assign(ACT, {
+  cmpAdd: d => cmpForm('', d.k), cmpEdit: d => cmpForm(d.id), cmpLinkAdd: () => cmpLinkForm(''), cmpLinkEdit: d => cmpLinkForm(d.id),
+  cmpDl: d => cmpDownload(d.id),
+  cmpView: d => { const f = S.cfiles[d.id], it = S.compliance[d.id]; if (!f || !f.data) return toast('There is no file saved for this one.', true); modal(it ? it.title : 'Document', `<img src="${f.data}" alt="${esc(it ? it.title : 'Document')}" style="max-width:100%;border-radius:10px;border:1px solid var(--line)"><div class="actions" style="margin-top:10px">${btn('Download', 'cmpDl', {id:d.id}, 'sm')}</div>`, null, {wide:true, nofocus:true}); },
+  cmpDel: d => { const it = S.compliance[d.id]; if (!it) return; confirmBox(`Delete <b>${esc(it.title)}</b>${it.hasFile ? ' and its saved file' : ''}? This cannot be undone.`, async () => { if (it.hasFile && S.cfiles[d.id]) await del('cfiles', d.id); await del('compliance', d.id); toast('Deleted'); }, 'Delete'); }
+});
 
 /* ---- events ---- */
 Object.assign(ACT, {

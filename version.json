@@ -1,20 +1,20 @@
 {
- "version": "2.28.0",
+ "version": "2.29.0",
  "date": "2026-12-22",
  "notes": [
-  "New: reseller stock check. Resellers count their bottles from their link or the app; you see the differences and can charge missing bottles as sold. Use \"Ask for stock check\" on a reseller to request it on WhatsApp",
-  "New: Slow stock page and dashboard card show perfumes that sat with a reseller 30+ days without selling, with a WhatsApp message and Return stock for each reseller"
+  "New: Compliance tab with links to PACRA, ZRA, NAPSA, NHIMA, WCFCB, the council, ZABS, CCPC and ZDA",
+  "Save your licences and certificates with dates and a photo or PDF; due-date alerts on the dashboard"
  ],
  "android": {
-  "file": "android-2.28.0.html",
-  "sig": "0p694QaBW05GMor2gm3IdF8fYgq6ezUgfgjuJNKwgf+Tkiv5tk1vuGHmeV4yxRsEUXhrtHz/RAd6Mi0DzBH4Iw==",
-  "size": 2807756,
+  "file": "android-2.29.0.html",
+  "sig": "/gUIw/WEbmsTbo8u7TrHJ+NfHjG/q1oPtWsuCWab8pgBXrPe0MhQuFerE1Ol1fm+YiUEyQ0+1ZbNKt3KPC5QdA==",
+  "size": 2826075,
   "minShell": "2.5.0"
  },
  "desktop": {
-  "file": "desktop-2.28.0.html",
-  "sig": "v2X7r0knBBbbMdSXETfm5HzA4FXWefHlSU1fj/FHIlwFzt5hCxH5fhyE3BgxRQT/nzxqPZbfNmsPe48ypxMIxg==",
-  "size": 2802744,
+  "file": "desktop-2.29.0.html",
+  "sig": "XT2nHOCAzXzKSsfAOal0RCWcb62tMJ01iBa4Q29cMlxRBmVAqqney3gVfM8o3CbDjhdlRUelMiyekpx6F+A1Ew==",
+  "size": 2821063,
   "minShell": "2.5.0"
  },
  "apk": {
